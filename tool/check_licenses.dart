@@ -1,5 +1,7 @@
-// Licence gate 8b (docs/architecture.md §9): every hosted package in
-// pubspec.lock (runtime, dev and transitive) must have an allowed licence.
+// Licence gate 8b (docs/architecture.md §9): every package resolved from
+// pub.dev (runtime, dev and transitive, as listed in
+// .dart_tool/package_config.json by `flutter pub get --enforce-lockfile`)
+// must have an allowed licence.
 // The licence is the one pub.dev detected (score API tags `license:<spdx>`).
 // Only public package names are sent to pub.dev, never project code.
 // Usage: dart run tool/check_licenses.dart
@@ -15,15 +17,17 @@ const allowed = {
 const exceptions = <String, String>{};
 
 Future<void> main() async {
-  final lock = jsonDecode(
-    File('pubspec.lock').readAsStringSync(),
-  ) as Map<String, Object?>;
+  final config = File('.dart_tool/package_config.json');
+  if (!config.existsSync()) {
+    stderr.writeln('${config.path} not found: run flutter pub get');
+    exit(2);
+  }
+  final json = jsonDecode(config.readAsStringSync()) as Map<String, Object?>;
   final packages =
-      (lock['packages']! as Map<String, Object?>).entries
-          .where(
-            (e) => (e.value! as Map<String, Object?>)['source'] == 'hosted',
-          )
-          .map((e) => e.key)
+      (json['packages']! as List<Object?>)
+          .cast<Map<String, Object?>>()
+          .where((p) => (p['rootUri']! as String).contains('/hosted/pub.dev/'))
+          .map((p) => p['name']! as String)
           .toList()
         ..sort();
 

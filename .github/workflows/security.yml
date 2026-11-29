@@ -44,6 +44,7 @@ jobs:
         with:
           flutter-version-file: pubspec.yaml
           cache: true
+      - run: flutter pub get --enforce-lockfile
       - run: dart run tool/check_licenses.dart
 
   workflows:
