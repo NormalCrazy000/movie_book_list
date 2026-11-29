@@ -3,7 +3,7 @@
 > [English](troubleshooting.md) · **Italiano**
 
 | Sintomo | Causa | Soluzione |
-|---|---|---|
+| --- | --- | --- |
 | "App non installata" / "conflitto di pacchetti" durante l'aggiornamento | L'app installata è firmata con un'altra chiave (es. una build debug, o una chiave di release persa) | Esporta in CSV, disinstalla, installa il nuovo APK, importa. Le build debug hanno id `….debug` e non vanno mai in conflitto |
 | La schermata *Informazioni* mostra un errore invece della versione di SQLite | Il file del database non si è aperto | Riavvia l'app; se persiste, esporta ciò che puoi e reinstalla. Segnalalo con la versione mostrata |
 | Job CI `dart`: "generated files are stale" | `*.g.dart`, `lib/ui/l10n/gen/` o `drift_schemas/` non rigenerati | `flutter gen-l10n && dart run build_runner build --delete-conflicting-outputs`, poi commit |

@@ -3,7 +3,7 @@
 > **English** · [Italiano](README.it.md)
 
 | Document | What it is |
-|---|---|
+| --- | --- |
 | [overview.md](overview.md) | What the app is, the feature map, the glossary |
 | [architecture.md](architecture.md) | Requirements, modules and rules, diagrams, conventions, tests, gates |
 | [adr/](adr/) | One file per significant decision |
@@ -16,7 +16,8 @@
 There is no `api/` folder yet: the app has no HTTP API. The CSV import/export format
 will be documented in `api/csv-format.md` with its feature.
 
-**Reading paths**
+## Reading paths
+
 - New to the project → [overview](overview.md), then [features](features/).
 - Developer → [overview](overview.md), [architecture](architecture.md), [ADRs](adr/),
   [AGENTS.md](../AGENTS.md) for the commands.

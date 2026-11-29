@@ -24,6 +24,7 @@ concurrency:
 
 jobs:
   commit-title:
+    name: PR title is a Conventional Commit
     # Squash merges use the PR title as the commit message (gate 15).
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
@@ -37,6 +38,7 @@ jobs:
         run: tool/check_commit_msg.sh --text "$PR_TITLE"
 
   dart:
+    name: Dart: format, codegen, analyze, tests, docs
     if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -68,6 +70,7 @@ jobs:
         run: dart doc --dry-run
 
   android:
+    name: Android: release APK, privacy, Lint
     if: github.event_name != 'schedule'
     needs: dart
     runs-on: ubuntu-24.04
@@ -94,6 +97,7 @@ jobs:
         run: ./gradlew :app:lintRelease
 
   e2e:
+    name: End-to-end on an emulator
     # About 10 minutes of emulator: only on the release PR and by hand.
     if: >-
       (github.event_name == 'workflow_dispatch' && inputs.e2e) ||
@@ -130,6 +134,7 @@ jobs:
           script: flutter test integration_test
 
   docs:
+    name: Docs: Markdown, links, Mermaid
     if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -153,6 +158,7 @@ jobs:
         run: tool/check_mermaid.sh
 
   links-online:
+    name: Docs: external links
     # Weekly (and by hand): external links that broke since the last run.
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
@@ -167,11 +173,12 @@ jobs:
           fail: true
 
   report:
+    name: Report weekly failure
     needs: [links-online]
     if: failure() && github.event_name == 'schedule'
     runs-on: ubuntu-24.04
     permissions:
-      issues: write
+      issues: write # open an issue when the weekly run fails
     steps:
       - name: Open an issue for the failed weekly run
         env:

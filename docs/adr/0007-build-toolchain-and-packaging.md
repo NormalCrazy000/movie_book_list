@@ -23,6 +23,7 @@ growing `versionCode`).
 ## Decision
 
 Option 1:
+
 - **Package manager**: `pub` (`flutter pub`), lockfile `pubspec.lock` committed.
 - **Toolchain pins**: Flutter **3.50.1** in `pubspec.yaml`, Dart `^3.14.0`, **JDK 21**
   (the JDK Flutter already uses on the owner's machine, from Android Studio; supported

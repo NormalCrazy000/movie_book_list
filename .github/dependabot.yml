@@ -9,6 +9,8 @@ updates:
     schedule:
       interval: weekly
       day: monday
+    cooldown:
+      default-days: 7 # let new releases age a week before proposing them
     labels: [dependencies]
     open-pull-requests-limit: 5
     groups:
@@ -21,6 +23,8 @@ updates:
     schedule:
       interval: weekly
       day: monday
+    cooldown:
+      default-days: 7 # let new releases age a week before proposing them
     labels: [dependencies]
     groups:
       actions-minor-and-patch:

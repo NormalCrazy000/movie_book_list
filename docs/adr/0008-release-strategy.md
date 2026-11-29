@@ -24,6 +24,7 @@ key, and wants to approve each release through a PR. Nothing is merged automatic
 
 Option 1, **release-please** (action `googleapis/release-please-action` v5.0.0, CLI
 17.11.2), release type `dart`:
+
 - **Version scheme**: SemVer `MAJOR.MINOR.PATCH`, starting at `0.1.0`. Before `1.0.0`,
   breaking changes (e.g. an incompatible CSV format) bump the minor.
 - **Single source of truth**: `version:` in `pubspec.yaml`; the app shows it on screen

@@ -38,7 +38,7 @@ Solo i nomi: ognuno diventa una feature con `feature-workflow`.
 ## 3. Attributi di qualità (in ordine)
 
 | # | Attributo | Target (misurabile) |
-|---|---|---|
+| --- | --- | --- |
 | 1 | **Privacy dei dati** | Il manifest Android della build di release **non** contiene il permesso `INTERNET` (verificato in CI). Nessun SDK di analytics, crash reporting o pubblicità. I dati sono salvati solo nello storage privato dell'app; l'export avviene solo su un file scelto dall'utente. |
 | 2 | **Offline** | Il 100% delle funzioni è disponibile in modalità aereo. Nessuna funzione dipende dalla rete. |
 | 2 | **Velocità** | Avvio a freddo < 2 s su un Android di fascia media; lista di 5.000 titoli fluida (senza scatti visibili, ~60 fps); ricerca e filtri < 100 ms su 5.000 titoli; import CSV di 5.000 righe < 5 s. |
@@ -49,7 +49,8 @@ Solo i nomi: ognuno diventa una feature con `feature-workflow`.
 
 ## 4. Vincoli e non-obiettivi
 
-**Vincoli**
+### Vincoli
+
 - Piattaforma iniziale: **Android**. Lo stack deve essere multipiattaforma e leggero.
 - **Nessun backend** e **nessun login**.
 - Inserimento dei titoli **solo a mano**: nessun catalogo esterno.
@@ -63,7 +64,8 @@ Solo i nomi: ognuno diventa una feature con `feature-workflow`.
   entra mai nel repository: resta un segreto di GitHub Actions, con un backup offline
   tenuto dal proprietario.
 
-**Non-obiettivi**
+### Non-obiettivi
+
 - Funzioni social, profili, condivisione di liste.
 - Raccomandazioni.
 - Sincronizzazione tra dispositivi, cloud, account.
@@ -75,7 +77,7 @@ Solo i nomi: ognuno diventa una feature con `feature-workflow`.
 ## 5. Stack tecnologico
 
 | Area | Scelta | Versione | ADR |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | Lingua della documentazione | Inglese (riferimento) + italiano | – | [0001](adr/0001-documentation-in-english-and-italian.it.md) |
 | Visibilità del repository | Privato | – | [0002](adr/0002-repository-visibility-private.it.md) |
 | Licenza del progetto | Nessuna, tutti i diritti riservati | – | [0003](adr/0003-project-licence.it.md) |
@@ -158,7 +160,7 @@ flowchart TB
 ### Moduli e regole sulle dipendenze
 
 | Modulo | Percorso | Responsabilità | Può dipendere da |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | domain | `lib/domain/` | Entità (`MediaItem`, `MediaType`, `Status`, progresso), validazione, porte | solo `dart:core`, `dart:async`, `dart:collection`, `dart:math` |
 | application | `lib/application/` | Casi d'uso, una classe per caso d'uso | domain |
 | adapters | `lib/adapters/<nome>/` | Implementazioni delle porte (persistence, platform; csv più avanti) | domain, solo `application/ports/`, Flutter, le proprie librerie (Drift, sqlite3, path_provider) |
@@ -166,6 +168,7 @@ flowchart TB
 | app | `lib/main.dart`, `lib/app/` | Collegamento e avvio | tutto |
 
 Regole aggiuntive:
+
 - Nessun modulo può importare librerie di rete (`package:http`, `package:dio`,
   `HttpClient` di `dart:io`, `package:web_socket_channel`…): i dati non lasciano mai il
   dispositivo. Il controllo del manifest di release (nessun permesso `INTERNET`) fa da
@@ -180,7 +183,7 @@ permesso dalla tabella sopra. Gira insieme agli altri test, in locale e in CI.
 
 ### Struttura delle cartelle
 
-```
+```text
 .
 ├── AGENTS.md  CLAUDE.md  README.md  README.it.md  TODO.md  TODO.it.md  CHANGELOG.md
 ├── pubspec.yaml  pubspec.lock  analysis_options.yaml  build.yaml  l10n.yaml
@@ -256,7 +259,7 @@ Le altre piattaforme si aggiungono in seguito con
 ## 8. Strategia di test
 
 | Livello | Ambito | Framework | Posizione | Dove gira |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | Unit | domain, application, controller (con porte finte) | `flutter_test` (SDK) | `test/domain/`, `test/application/`, `test/ui/` | locale + CI |
 | Integrazione | adapter di persistenza su **SQLite reale** in memoria (`NativeDatabase.memory()`), senza Docker | `flutter_test` | `test/adapters/persistence/` | locale + CI |
 | Migrazione | ogni versione dello schema si aggiorna all'ultima senza perdere dati (generati da `drift_dev`) | `flutter_test` | `test/adapters/persistence/migrations/` | locale + CI |
@@ -282,7 +285,7 @@ e girano in locale e in CI; quelli *solo CI* sono action o immagini fissate e no
 vengono mai installati sulla macchina del proprietario (a meno che non lo scelga lui).
 
 | # | Controllo | Tool | Classe | Pre-commit | CI | Fallisce su |
-|---|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- | --- |
 | 1 | Formatter | `dart format` (SDK) | nativo | sì | `ci.yml` | un file non formattato |
 | 2 | Linter | `flutter analyze` + `flutter_lints` + regole extra in `analysis_options.yaml` | nativo | sì | `ci.yml` | qualsiasi errore, warning o info (`--fatal-infos`) |
 | 3 | Rigore dei tipi | analyzer Dart `strict-casts`, `strict-inference`, `strict-raw-types` | nativo | sì (stessa esecuzione) | `ci.yml` | qualsiasi violazione |
@@ -300,7 +303,7 @@ vengono mai installati sulla macchina del proprietario (a meno che non lo scelga
 | 10 | Container / IaC | – (nessun Dockerfile né IaC) | – | – | – | – |
 | 11 | Hook pre-commit | `.githooks/` (hook git semplici, `git config core.hooksPath .githooks`) | nativo | – | – | formato, analyze, messaggio di commit |
 | 12 | CI | GitHub Actions: `ci.yml`, `security.yml` (push su `main`, PR, settimanale, a mano), `release.yml` | – | – | – | – |
-| 13 | Aggiornamento dipendenze | Dependabot (`pub`, `github-actions`), solo PR, major con etichetta `needs-approval` | GitHub | – | – | – |
+| 13 | Aggiornamento dipendenze | Dependabot (`pub`, `github-actions`), attesa di 7 giorni, solo PR, major con etichetta `needs-approval` | GitHub | – | – | – |
 | 14 | Docs: Markdown | markdownlint-cli2 | solo CI | no | `ci.yml` | una regola violata |
 | 14b | Docs: link | lychee (`--offline` a ogni run, link esterni ogni settimana) | solo CI | no | `ci.yml` | un link rotto, una traduzione mancante |
 | 14c | Docs: Mermaid | mermaid-cli disegna ogni diagramma | solo CI | no | `ci.yml` | un diagramma che non si disegna |

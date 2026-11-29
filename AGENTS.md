@@ -12,7 +12,7 @@ decisions: [docs/adr/](docs/adr/).
 Toolchain: Flutter 3.50.1 (pinned in `pubspec.yaml`), Dart 3.14, JDK 21, Android SDK.
 
 | What | Command |
-|---|---|
+| --- | --- |
 | Install dependencies | `flutter pub get` |
 | Regenerate code (Drift, l10n) | `flutter gen-l10n && dart run build_runner build --delete-conflicting-outputs` |
 | Format | `dart format lib test integration_test tool` |
@@ -41,7 +41,7 @@ These gates run only on GitHub Actions; results under the repository's **Actions
 `docs`) when a weekly run fails.
 
 | Gate | Workflow / job |
-|---|---|
+| --- | --- |
 | Known vulnerabilities in `pubspec.lock` (OSV-Scanner) | `security` / `sca` |
 | Workflow security (zizmor) | `security` / `workflows` |
 | Secrets in the git history (gitleaks) | `security` / `secrets` |

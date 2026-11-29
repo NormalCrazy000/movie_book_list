@@ -19,6 +19,7 @@ concurrency:
 
 jobs:
   sca:
+    name: Vulnerable dependencies (OSV-Scanner)
     # Runtime, dev and transitive dependencies: the whole lockfile (gate 8).
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -33,6 +34,7 @@ jobs:
             --lockfile=pubspec.lock
 
   licences:
+    name: Dependency licences
     # Gate 8b: allowlist in tool/check_licenses.dart.
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -48,6 +50,7 @@ jobs:
       - run: dart run tool/check_licenses.dart
 
   workflows:
+    name: Workflow security (zizmor)
     # Gate 8c: actions pinned to a SHA, least permissions, injection.
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -62,6 +65,7 @@ jobs:
           advanced-security: false
 
   secrets:
+    name: Secrets (gitleaks)
     # Gate 9: gitleaks over the whole history of the checked-out branch.
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -85,11 +89,12 @@ jobs:
           "$RUNNER_TEMP/gitleaks" git --redact --verbose --no-banner .
 
   report:
+    name: Report weekly failure
     needs: [sca, licences, workflows, secrets]
     if: failure() && github.event_name == 'schedule'
     runs-on: ubuntu-24.04
     permissions:
-      issues: write
+      issues: write # open an issue when the weekly run fails
     steps:
       - name: Open an issue for the failed weekly run
         env:

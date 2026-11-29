@@ -14,7 +14,7 @@ Senza, le build di release sono firmate con la chiave di debug (vanno bene per i
 controlli, non si installano sopra una release vera).
 
 | Variabile | Significato | Obbligatoria | Segreta |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `ANDROID_KEYSTORE_PATH` | Percorso del keystore di release (`.jks`) | per release firmate | no (il file sì) |
 | `ANDROID_KEYSTORE_PASSWORD` | Password del keystore | per release firmate | sì |
 | `ANDROID_KEY_ALIAS` | Alias della chiave di firma | per release firmate | no |
@@ -26,7 +26,7 @@ Impostati una volta dal proprietario (Settings → Secrets and variables → Act
 vedi il [runbook](runbook.it.md).
 
 | Segreto | Usato da | Contenuto |
-|---|---|---|
+| --- | --- | --- |
 | `ANDROID_KEYSTORE_BASE64` | `release.yml` | Il keystore di release, in base64 |
 | `ANDROID_KEYSTORE_PASSWORD` | `release.yml` | Password del keystore |
 | `ANDROID_KEY_ALIAS` | `release.yml` | Alias della chiave |
@@ -36,7 +36,7 @@ vedi il [runbook](runbook.it.md).
 ## Opzioni di build
 
 | Opzione | Dove | Significato |
-|---|---|---|
+| --- | --- | --- |
 | `version:` | [`pubspec.yaml`](../../pubspec.yaml) | Versione dell'app (SemVer), aggiornata solo da release-please |
 | `--build-number` | `release.yml` | `versionCode` Android = `MAJOR*10000 + MINOR*100 + PATCH` |
 | `applicationIdSuffix ".debug"` | `build.gradle.kts` | Le build debug si installano accanto all'app di release |

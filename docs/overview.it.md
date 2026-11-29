@@ -17,7 +17,7 @@ flowchart LR
 ## Mappa delle feature
 
 | Feature | Pagina | Moduli principali |
-|---|---|---|
+| --- | --- | --- |
 | Schermata Informazioni (versione, controllo archivio, privacy) — walking skeleton | – | ui/about, application, adapters/platform, adapters/persistence |
 
 Le prossime feature da costruire sono in [TODO.it.md](../TODO.it.md).
@@ -25,7 +25,7 @@ Le prossime feature da costruire sono in [TODO.it.md](../TODO.it.md).
 ## Glossario
 
 | Termine | Significato |
-|---|---|
+| --- | --- |
 | Titolo / media item | Un manga, anime, film, serie TV o libro nelle liste |
 | Tipo | manga, anime, film, serie TV, libro |
 | Stato | *voglio iniziare*, *in corso*, *finito* |

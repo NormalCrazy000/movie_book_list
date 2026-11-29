@@ -14,7 +14,7 @@ builds are signed with the debug key (good for checks, not installable over a re
 release).
 
 | Variable | Meaning | Required | Secret |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `ANDROID_KEYSTORE_PATH` | Path of the release keystore file (`.jks`) | for signed releases | no (the file is) |
 | `ANDROID_KEYSTORE_PASSWORD` | Keystore password | for signed releases | yes |
 | `ANDROID_KEY_ALIAS` | Alias of the signing key | for signed releases | no |
@@ -26,7 +26,7 @@ Set once by the owner (Settings → Secrets and variables → Actions), see the
 [runbook](runbook.md).
 
 | Secret | Used by | Content |
-|---|---|---|
+| --- | --- | --- |
 | `ANDROID_KEYSTORE_BASE64` | `release.yml` | The release keystore, base64-encoded |
 | `ANDROID_KEYSTORE_PASSWORD` | `release.yml` | Keystore password |
 | `ANDROID_KEY_ALIAS` | `release.yml` | Key alias |
@@ -36,7 +36,7 @@ Set once by the owner (Settings → Secrets and variables → Actions), see the
 ## Build options
 
 | Option | Where | Meaning |
-|---|---|---|
+| --- | --- | --- |
 | `version:` | [`pubspec.yaml`](../../pubspec.yaml) | App version (SemVer), updated by release-please only |
 | `--build-number` | `release.yml` | Android `versionCode` = `MAJOR*10000 + MINOR*100 + PATCH` |
 | `applicationIdSuffix ".debug"` | `build.gradle.kts` | Debug builds install next to the release app |

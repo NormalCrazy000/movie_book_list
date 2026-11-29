@@ -23,6 +23,7 @@ stessa chiave di firma, `versionCode` crescente).
 ## Decisione
 
 Opzione 1:
+
 - **Package manager**: `pub` (`flutter pub`), lockfile `pubspec.lock` committato.
 - **Versioni fissate**: Flutter **3.50.1** in `pubspec.yaml`, Dart `^3.14.0`,
   **JDK 21** (il JDK che Flutter usa già sulla macchina del proprietario, da Android

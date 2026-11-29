@@ -3,7 +3,7 @@
 > **English** · [Italiano](troubleshooting.it.md)
 
 | Symptom | Cause | Fix |
-|---|---|---|
+| --- | --- | --- |
 | "App not installed" / "package conflicts" when updating | The installed app was signed with another key (e.g. a debug build, or a lost release key) | Export to CSV, uninstall, install the new APK, import. Debug builds have the id `….debug` and never conflict |
 | The *About* screen shows an error instead of the SQLite version | The database file could not be opened | Restart the app; if it persists, export what you can and reinstall. Report it with the version shown |
 | CI `dart` job: "generated files are stale" | `*.g.dart`, `lib/ui/l10n/gen/` or `drift_schemas/` not regenerated | `flutter gen-l10n && dart run build_runner build --delete-conflicting-outputs`, commit |

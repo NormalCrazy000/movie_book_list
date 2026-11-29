@@ -17,7 +17,7 @@ flowchart LR
 ## Feature map
 
 | Feature | Page | Main modules |
-|---|---|---|
+| --- | --- | --- |
 | About screen (version, storage check, privacy statement) — walking skeleton | – | ui/about, application, adapters/platform, adapters/persistence |
 
 The features to build next are listed in [TODO.md](../TODO.md).
@@ -25,7 +25,7 @@ The features to build next are listed in [TODO.md](../TODO.md).
 ## Glossary
 
 | Term | Meaning |
-|---|---|
+| --- | --- |
 | Title / media item | One manga, anime, film, TV series or book in the lists |
 | Type | manga, anime, film, TV series, book |
 | Status | *want to start*, *in progress*, *finished* |

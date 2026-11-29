@@ -25,6 +25,7 @@ automatico.
 
 Opzione 1, **release-please** (action `googleapis/release-please-action` v5.0.0, CLI
 17.11.2), release type `dart`:
+
 - **Schema di versione**: SemVer `MAJOR.MINOR.PATCH`, a partire da `0.1.0`. Prima di
   `1.0.0` le modifiche incompatibili (es. un formato CSV incompatibile) aumentano il
   minor.
