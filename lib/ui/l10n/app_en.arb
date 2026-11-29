@@ -1,0 +1,17 @@
+{
+  "@@locale": "en",
+  "appTitle": "My lists",
+  "@appTitle": {"description": "App name shown in the app bar."},
+  "homeEmpty": "Nothing here yet.",
+  "@homeEmpty": {"description": "Placeholder on the home screen while there are no titles."},
+  "aboutTitle": "About",
+  "@aboutTitle": {"description": "Title of the About screen and tooltip of its button."},
+  "aboutVersion": "Version",
+  "@aboutVersion": {"description": "Label of the app version on the About screen."},
+  "aboutStorage": "Storage",
+  "@aboutStorage": {"description": "Label of the storage engine version on the About screen."},
+  "aboutPrivacy": "All data stays on this device. The app never connects to the internet.",
+  "@aboutPrivacy": {"description": "Privacy statement on the About screen."},
+  "errorGeneric": "Something went wrong.",
+  "@errorGeneric": {"description": "Generic error message."}
+}
