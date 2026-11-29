@@ -38,7 +38,7 @@ jobs:
         run: tool/check_commit_msg.sh --text "$PR_TITLE"
 
   dart:
-    name: Dart: format, codegen, analyze, tests, docs
+    name: "Dart: format, codegen, analyze, tests, docs"
     if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -70,7 +70,7 @@ jobs:
         run: dart doc --dry-run
 
   android:
-    name: Android: release APK, privacy, Lint
+    name: "Android: release APK, privacy, Lint"
     if: github.event_name != 'schedule'
     needs: dart
     runs-on: ubuntu-24.04
@@ -134,7 +134,7 @@ jobs:
           script: flutter test integration_test
 
   docs:
-    name: Docs: Markdown, links, Mermaid
+    name: "Docs: Markdown, links, Mermaid"
     if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -158,7 +158,7 @@ jobs:
         run: tool/check_mermaid.sh
 
   links-online:
-    name: Docs: external links
+    name: "Docs: external links"
     # Weekly (and by hand): external links that broke since the last run.
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
