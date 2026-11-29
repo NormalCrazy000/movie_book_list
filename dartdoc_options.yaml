@@ -1,0 +1,8 @@
+# Doc-comment gate 14e: dart doc warnings fail the build.
+dartdoc:
+  errors:
+    - ambiguous-doc-reference
+    - broken-link
+    - unresolved-doc-reference
+    - no-documentable-libraries
+    - deprecated
