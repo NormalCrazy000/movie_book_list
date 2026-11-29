@@ -154,11 +154,13 @@ jobs:
             !CHANGELOG.md
             !build/**
       - name: Relative links and translations (gate 14b)
+        if: ${{ !cancelled() }} # report every docs gate, not only the first failure
         uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
         with:
           args: --offline --no-progress --include-fragments './**/*.md'
           fail: true
       - name: Mermaid diagrams render (gate 14c)
+        if: ${{ !cancelled() }} # report every docs gate, not only the first failure
         run: tool/check_mermaid.sh
 
   links-online:
