@@ -1,0 +1,29 @@
+# Dependency updates (gate 13): pull requests only, never merged automatically.
+# Major bumps get the `needs-approval` label (dependabot-label.yml) and need
+# a library card and the owner's yes. Gradle is excluded: the Android Gradle
+# Plugin and Kotlin versions follow Flutter upgrades.
+version: 2
+updates:
+  - package-ecosystem: pub
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    labels: [dependencies]
+    open-pull-requests-limit: 5
+    groups:
+      pub-minor-and-patch:
+        update-types: [minor, patch]
+    commit-message:
+      prefix: deps
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    labels: [dependencies]
+    groups:
+      actions-minor-and-patch:
+        update-types: [minor, patch]
+    commit-message:
+      prefix: ci
