@@ -131,6 +131,10 @@ jobs:
           arch: x86_64
           target: google_apis
           disable-animations: true
+          # The default userdata partition (~7.4 GB) does not fit on the runner.
+          disk-size: 3G
+          # -no-metrics: no usage data sent to Google from CI.
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
           script: flutter test integration_test
 
   docs:
