@@ -201,6 +201,35 @@ void main() {
     expect(await stored(tester, EntryStatus.toStart), isEmpty);
   });
 
+  testWidgets('double tap on Save adds one entry and returns home', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await openNew(tester);
+    await tester.enterText(field('Title'), 'Berserk');
+
+    await tester.tap(find.text('Save'));
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Berserk'), findsOneWidget);
+    expect(find.byTooltip('Add'), findsOneWidget);
+    expect(await stored(tester, EntryStatus.inProgress), hasLength(1));
+  });
+
+  testWidgets('double tap on Finished returns home once', (tester) async {
+    await pumpApp(tester, [manga]);
+    await tap(tester, find.text('One Piece'));
+
+    await tester.ensureVisible(find.text('Finished'));
+    await tester.tap(find.text('Finished'));
+    await tester.tap(find.text('Finished'));
+    await tester.pumpAndSettle();
+
+    expect(find.byTooltip('Add'), findsOneWidget);
+    expect(find.text('Marked as finished'), findsOneWidget);
+  });
+
   testWidgets('a new entry has no Finished or Delete', (tester) async {
     await pumpApp(tester);
     await openNew(tester);

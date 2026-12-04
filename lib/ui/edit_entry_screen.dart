@@ -103,10 +103,15 @@ class _EditEntryScreenState extends State<EditEntryScreen> {
     updatedAt: widget.entry?.updatedAt,
   ).normalized();
 
+  /// True while a write is running: further taps on Save, Finished or Delete
+  /// are ignored, so a double tap neither writes twice nor pops twice.
+  bool _busy = false;
+
   Future<void> _save() async {
-    if (!_form.currentState!.validate()) return;
+    if (_busy || !_form.currentState!.validate()) return;
     final entry = _fromForm();
     if (entry.problems().isNotEmpty) return;
+    _busy = true;
     if (_isNew) {
       await widget.repository.add(entry);
     } else {
@@ -116,6 +121,8 @@ class _EditEntryScreenState extends State<EditEntryScreen> {
   }
 
   Future<void> _remove(String message) async {
+    if (_busy) return;
+    _busy = true;
     final removed = await widget.repository.remove(widget.entry!.id!);
     if (!mounted) return;
     Navigator.of(context)

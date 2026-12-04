@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:unfinished/data/app_database.dart';
 import 'package:unfinished/data/entry_repository.dart';
 import 'package:unfinished/domain/entry.dart';
@@ -38,7 +39,12 @@ void main() {
 
   setUp(() {
     db = testDatabase();
-    repo = EntryRepository(db);
+    // A clock that moves one minute per write, as on a phone used over time.
+    var clock = DateTime(2026, 12, 4, 20);
+    repo = EntryRepository(
+      db,
+      now: () => clock = clock.add(const Duration(minutes: 1)),
+    );
   });
   tearDown(() => db.close());
 
@@ -108,6 +114,35 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('S2 E6'), findsOneWidget);
+  });
+
+  testWidgets('quick +1 taps on a lower row stay on that entry', (
+    tester,
+  ) async {
+    // One Piece is older, so it is the second row.
+    await pumpApp(tester, [
+      manga,
+      manga.copyWith(title: 'Berserk', volume: 10),
+    ]);
+    expect(find.text('Vol. 54'), findsOneWidget);
+
+    await tester.tap(find.text('+1').at(1));
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(find.text('+1').at(1));
+    await tester.pump(const Duration(milliseconds: 200));
+
+    expect(find.text('Vol. 56'), findsOneWidget);
+    expect(find.text('Vol. 10'), findsOneWidget);
+
+    // Once the taps stop, the list re-sorts: the bumped entry goes on top.
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    final titles = tester
+        .widgetList<Text>(find.byType(Text))
+        .map((t) => t.data)
+        .where((d) => d == 'One Piece' || d == 'Berserk')
+        .toList();
+    expect(titles, ['One Piece', 'Berserk']);
   });
 
   testWidgets('no +1 on books and films', (tester) async {

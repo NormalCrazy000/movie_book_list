@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:unfinished/data/entry_repository.dart';
 import 'package:unfinished/domain/entry.dart';
@@ -149,7 +151,11 @@ class _FilterChips extends StatelessWidget {
   }
 }
 
-class _EntryList extends StatelessWidget {
+/// How long the list keeps its order after the last `+1` tap, so quick
+/// repeated taps stay on the same row instead of following the re-sort.
+const _holdOrderFor = Duration(seconds: 2);
+
+class _EntryList extends StatefulWidget {
   const _EntryList({
     required this.stream,
     required this.filter,
@@ -167,17 +173,56 @@ class _EntryList extends StatelessWidget {
   final ValueChanged<Entry>? onIncrement;
 
   @override
+  State<_EntryList> createState() => _EntryListState();
+}
+
+class _EntryListState extends State<_EntryList> {
+  /// Ids in the order shown when the user started tapping `+1`; `null` when
+  /// the list follows the database order.
+  List<int>? _heldOrder;
+  Timer? _release;
+  List<Entry> _shown = const [];
+
+  @override
+  void dispose() {
+    _release?.cancel();
+    super.dispose();
+  }
+
+  void _increment(Entry e, ValueChanged<Entry> onIncrement) {
+    _heldOrder ??= [for (final s in _shown) s.id!];
+    _release?.cancel();
+    _release = Timer(_holdOrderFor, () {
+      if (mounted) setState(() => _heldOrder = null);
+    });
+    onIncrement(e);
+  }
+
+  List<Entry> _ordered(List<Entry> entries) {
+    final held = _heldOrder;
+    if (held == null) return entries;
+    int rank(Entry e) {
+      final i = held.indexOf(e.id!);
+      return i == -1 ? -1 : i; // entries added meanwhile go on top
+    }
+
+    return [...entries]..sort((a, b) => rank(a).compareTo(rank(b)));
+  }
+
+  @override
   Widget build(BuildContext context) {
     return StreamBuilder<List<Entry>>(
-      stream: stream,
+      stream: widget.stream,
       builder: (context, snapshot) {
         final all = snapshot.data;
         if (all == null) return const SizedBox.shrink();
-        final entries = [
+        final filter = widget.filter;
+        final entries = _ordered([
           for (final e in all)
             if (filter == null || e.type == filter) e,
-        ];
-        if (entries.isEmpty) return Center(child: Text(emptyText));
+        ]);
+        _shown = entries;
+        if (entries.isEmpty) return Center(child: Text(widget.emptyText));
         return ListView.builder(
           padding: const EdgeInsets.only(bottom: 88),
           itemCount: entries.length,
@@ -185,13 +230,13 @@ class _EntryList extends StatelessWidget {
             final e = entries[i];
             final canIncrement =
                 e.type == MediaType.manga || e.type == MediaType.series;
-            final increment = onIncrement;
+            final increment = widget.onIncrement;
             return EntryTile(
               key: ValueKey(e.id),
               entry: e,
-              onTap: () => onTap(e),
+              onTap: () => widget.onTap(e),
               onIncrement: canIncrement && increment != null
-                  ? () => increment(e)
+                  ? () => _increment(e, increment)
                   : null,
             );
           },
