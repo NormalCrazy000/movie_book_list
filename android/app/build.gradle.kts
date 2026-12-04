@@ -1,10 +1,20 @@
-import java.util.Properties
-
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+val signingVariables = listOf(
+    "ANDROID_KEYSTORE_PATH",
+    "ANDROID_KEYSTORE_PASSWORD",
+    "ANDROID_KEY_ALIAS",
+    "ANDROID_KEY_PASSWORD",
+)
+
+/** The four release signing values, or null unless all are set and non-blank. */
+val releaseSigning: Map<String, String>? = signingVariables
+    .associateWith { System.getenv(it).orEmpty() }
+    .takeIf { values -> values.values.none { it.isBlank() } }
 
 android {
     namespace = "dev.normalcrazy.unfinished"
@@ -31,21 +41,17 @@ android {
         versionName = flutter.versionName
     }
 
-    // Release builds are signed with the owner's key, read from the git-ignored
-    // android/key.properties (see README "Release key"). There is no fallback to
-    // the debug key: a different key would block updates and backup restore.
-    val keyProperties = rootProject.file("key.properties")
-    val keys = Properties().apply {
-        if (keyProperties.exists()) keyProperties.inputStream().use { load(it) }
-    }
-
-    signingConfigs {
-        if (keyProperties.exists()) {
+    // Release builds are signed only on GitHub (workflow `release`), from secrets
+    // passed as these environment variables; the key is never in the project
+    // folder. There is no fallback to the debug key: a different key would block
+    // updates and backup restore.
+    if (releaseSigning != null) {
+        signingConfigs {
             create("release") {
-                storeFile = file(keys.getProperty("storeFile"))
-                storePassword = keys.getProperty("storePassword")
-                keyAlias = keys.getProperty("keyAlias")
-                keyPassword = keys.getProperty("keyPassword")
+                storeFile = file(releaseSigning.getValue("ANDROID_KEYSTORE_PATH"))
+                storePassword = releaseSigning.getValue("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias = releaseSigning.getValue("ANDROID_KEY_ALIAS")
+                keyPassword = releaseSigning.getValue("ANDROID_KEY_PASSWORD")
             }
         }
     }
@@ -56,7 +62,7 @@ android {
             applicationIdSuffix = ".debug"
         }
         release {
-            if (keyProperties.exists()) {
+            if (releaseSigning != null) {
                 signingConfig = signingConfigs.getByName("release")
             }
         }
@@ -65,8 +71,10 @@ android {
 
 gradle.taskGraph.whenReady {
     val wantsRelease = allTasks.any { it.project == project && it.name.contains("Release") }
-    if (wantsRelease && !rootProject.file("key.properties").exists()) {
-        throw GradleException("Missing android/key.properties: see README \"Release key\"")
+    if (wantsRelease && releaseSigning == null) {
+        throw GradleException(
+            "Missing release signing: set ${signingVariables.joinToString()} (see README \"Release\")",
+        )
     }
 }
 
