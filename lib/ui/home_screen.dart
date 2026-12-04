@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:unfinished/data/entry_repository.dart';
 import 'package:unfinished/domain/entry.dart';
+import 'package:unfinished/ui/edit_entry_screen.dart';
 import 'package:unfinished/ui/entry_tile.dart';
 
 /// The two lists, *In progress* and *To start*, with a type filter.
@@ -34,8 +35,32 @@ class _HomeScreenState extends State<HomeScreen>
     super.dispose();
   }
 
-  void _openEditor({Entry? entry}) {
-    // The add/edit screen is wired in by the next feature.
+  /// Opens the add/edit screen; after *Finished* or *Delete* offers *Undo*.
+  Future<void> _openEditor({Entry? entry}) async {
+    final repository = widget.repository;
+    final removal = await Navigator.of(context).push<Removal>(
+      MaterialPageRoute(
+        builder: (_) => EditEntryScreen(
+          repository: repository,
+          entry: entry,
+          newStatus: _tabs.index == 0
+              ? EntryStatus.inProgress
+              : EntryStatus.toStart,
+        ),
+      ),
+    );
+    if (removal == null || !mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(removal.message),
+          action: SnackBarAction(
+            label: 'Undo',
+            onPressed: () => repository.restore(removal.entry),
+          ),
+        ),
+      );
   }
 
   @override
