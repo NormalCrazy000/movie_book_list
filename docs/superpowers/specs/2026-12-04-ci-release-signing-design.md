@@ -1,6 +1,6 @@
 # Release signing on GitHub — design (small change)
 
-Date: 2026-12-04 · Status: draft, awaiting owner approval ·
+Date: 2026-12-04 · Status: approved, implemented ·
 Changes: [unfinished tracker design](2026-12-04-unfinished-tracker-design.md), section *Install*.
 
 ## Intent

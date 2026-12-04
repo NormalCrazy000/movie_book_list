@@ -66,7 +66,17 @@ Run from this folder, signed in with `gh`.
      -f name=main
    ```
 
-2. Create the key in a RAM-only folder (it never touches the disk), alias `unfinished`:
+2. **If you already have a key** (for example `~/.android-keys/unfinished.jks` from
+   an earlier local setup) **and the app signed with it is on your phone, reuse that
+   key**: move it into a RAM-only folder and skip `keytool`. A new key cannot update
+   the installed app: you would have to uninstall it and lose your list.
+
+   ```sh
+   d=$(mktemp -d -p /dev/shm)
+   mv ~/.android-keys/unfinished.jks "$d/unfinished.jks"
+   ```
+
+   Otherwise create a new key there (alias `unfinished`; it never touches the disk):
 
    ```sh
    d=$(mktemp -d -p /dev/shm)
@@ -74,7 +84,10 @@ Run from this folder, signed in with `gh`.
      -keyalg RSA -keysize 2048 -validity 10000 -alias unfinished
    ```
 
-3. Upload it and the passwords (each `gh secret set` without input prompts for the value):
+3. Upload the key and its password. `keytool` asks for **one** password (the keystore
+   and the key share it), so enter that same password for both password secrets.
+   Each `gh secret set` without input prompts for the value; for a reused key, use
+   the alias and passwords it was created with.
 
    ```sh
    base64 -w0 "$d/unfinished.jks" | gh secret set ANDROID_KEYSTORE_BASE64 --env release
@@ -83,8 +96,10 @@ Run from this folder, signed in with `gh`.
    gh secret set ANDROID_KEY_PASSWORD --env release
    ```
 
-4. Copy `"$d/unfinished.jks"` to offline storage (e.g. a USB stick), put both
-   passwords in a password manager, then delete the folder: `rm -rf "$d"`.
+4. Copy `"$d/unfinished.jks"` to offline storage (e.g. a USB stick), put the password
+   in a password manager, then delete the key from the laptop:
+   `rm -rf "$d"`, and if they exist, `rm -rf ~/.android-keys` and
+   `rm -f android/key.properties` (left over from the earlier local setup).
 
 **GitHub secrets cannot be read back: the offline copy is the only backup.** Updates
 only install over the app if they are signed with the same key; if the key is lost
