@@ -1,4 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<!-- Android Lint configuration (gate 4). Severity overrides live in
-     build.gradle.kts; add per-issue exceptions here with a reason. -->
-<lint />
