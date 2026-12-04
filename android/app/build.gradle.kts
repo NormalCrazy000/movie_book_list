@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -15,7 +17,7 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
+        // Never change after the first install: it is what keeps the data.
         applicationId = "dev.normalcrazy.unfinished"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
@@ -29,12 +31,42 @@ android {
         versionName = flutter.versionName
     }
 
-    buildTypes {
-        release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+    // Release builds are signed with the owner's key, read from the git-ignored
+    // android/key.properties (see README "Release key"). There is no fallback to
+    // the debug key: a different key would block updates and backup restore.
+    val keyProperties = rootProject.file("key.properties")
+    val keys = Properties().apply {
+        if (keyProperties.exists()) keyProperties.inputStream().use { load(it) }
+    }
+
+    signingConfigs {
+        if (keyProperties.exists()) {
+            create("release") {
+                storeFile = file(keys.getProperty("storeFile"))
+                storePassword = keys.getProperty("storePassword")
+                keyAlias = keys.getProperty("keyAlias")
+                keyPassword = keys.getProperty("keyPassword")
+            }
         }
+    }
+
+    buildTypes {
+        // Debug builds get their own id, so they never replace the installed app.
+        debug {
+            applicationIdSuffix = ".debug"
+        }
+        release {
+            if (keyProperties.exists()) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+        }
+    }
+}
+
+gradle.taskGraph.whenReady {
+    val wantsRelease = allTasks.any { it.project == project && it.name.contains("Release") }
+    if (wantsRelease && !rootProject.file("key.properties").exists()) {
+        throw GradleException("Missing android/key.properties: see README \"Release key\"")
     }
 }
 
