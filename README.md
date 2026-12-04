@@ -45,37 +45,65 @@ The database uses [Drift](https://drift.simonbinder.eu/). After changing a table
 3. snapshot the schema: `dart run drift_dev make-migrations`;
 4. add a migration test under `test/data/migrations/`. Never drop user data.
 
-## Release key
+## Release
 
-Release builds are signed with **your** key and fail without it. Create it once:
+Release APKs are signed **only on GitHub**, by the manual `release` workflow, with a key
+kept in the secrets of the `release` environment. The key is never in this folder, and
+release builds cannot be made locally (`flutter build apk --release` fails on purpose).
+Design: [docs/superpowers/specs/2026-12-04-ci-release-signing-design.md](docs/superpowers/specs/2026-12-04-ci-release-signing-design.md).
 
-```sh
-mkdir -p ~/.android-keys
-keytool -genkey -v -keystore ~/.android-keys/unfinished.jks \
-  -keyalg RSA -keysize 2048 -validity 10000 -alias unfinished
-```
+### One-time setup
 
-Then create `android/key.properties` (git-ignored):
+Run from this folder, signed in with `gh`.
 
-```properties
-storeFile=/home/<you>/.android-keys/unfinished.jks
-storePassword=<store password>
-keyAlias=unfinished
-keyPassword=<key password>
-```
+1. Create the `release` environment, usable only from `main`:
 
-**Keep an offline copy of the keystore and both passwords** (e.g. a USB stick and a
-password manager). Updates only install over the app if they are signed with the
-same key: if you lose it, you must uninstall the app, and with it your list.
+   ```sh
+   gh api -X PUT "repos/{owner}/{repo}/environments/release" \
+     -F 'deployment_branch_policy[protected_branches]=false' \
+     -F 'deployment_branch_policy[custom_branch_policies]=true'
+   gh api -X POST "repos/{owner}/{repo}/environments/release/deployment-branch-policies" \
+     -f name=main
+   ```
 
-## Install on the phone
+2. Create the key in a RAM-only folder (it never touches the disk), alias `unfinished`:
 
-1. On the phone, enable *Developer options* → *USB debugging*, and connect it.
-2. Run:
+   ```sh
+   d=$(mktemp -d -p /dev/shm)
+   keytool -genkey -v -keystore "$d/unfinished.jks" \
+     -keyalg RSA -keysize 2048 -validity 10000 -alias unfinished
+   ```
 
-```sh
-flutter build apk --release
-flutter install --release
-```
+3. Upload it and the passwords (each `gh secret set` without input prompts for the value):
 
-Run the same two commands to update: the list is kept.
+   ```sh
+   base64 -w0 "$d/unfinished.jks" | gh secret set ANDROID_KEYSTORE_BASE64 --env release
+   gh secret set ANDROID_KEYSTORE_PASSWORD --env release
+   gh secret set ANDROID_KEY_ALIAS --env release --body unfinished
+   gh secret set ANDROID_KEY_PASSWORD --env release
+   ```
+
+4. Copy `"$d/unfinished.jks"` to offline storage (e.g. a USB stick), put both
+   passwords in a password manager, then delete the folder: `rm -rf "$d"`.
+
+**GitHub secrets cannot be read back: the offline copy is the only backup.** Updates
+only install over the app if they are signed with the same key; if the key is lost
+you must uninstall the app, and with it your list.
+
+### Build and install
+
+1. Start a build: `gh workflow run release --ref main` (or *Actions* → *release* →
+   *Run workflow*). It runs the checks, then signs the APK and attaches it to a
+   **draft** release `build-N`, visible only to you. Older build drafts are deleted.
+2. Install it, either:
+   - on the phone: open the repository's *Releases* page on GitHub (signed in),
+     download `unfinished-build-N.apk` from the draft and open it (allow installs from
+     that app once); or
+   - over USB (phone with *USB debugging* on):
+
+     ```sh
+     gh release download build-N -p '*.apk'
+     adb install -r unfinished-build-N.apk
+     ```
+
+Updating is the same: run the workflow again and install the new APK. The list is kept.

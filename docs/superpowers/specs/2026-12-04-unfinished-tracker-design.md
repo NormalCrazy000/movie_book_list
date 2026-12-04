@@ -74,6 +74,8 @@ entries; it is also available on in-progress ones — designer's call, see below
 
 ### Install
 
+Superseded by [release signing on GitHub](2026-12-04-ci-release-signing-design.md).
+
 Owner decided: installed **from the laptop over USB** (`flutter install --release`),
 no APK published anywhere. Release builds are signed with **one dedicated release
 key**, created once, so updates install over the app and backup restore keeps working:
