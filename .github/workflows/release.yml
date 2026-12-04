@@ -2,9 +2,13 @@ name: release
 
 # Builds a signed release APK from the `release` environment secrets and attaches
 # it to a draft GitHub release (visible only to people with write access).
-# Manual only: Actions tab → release → Run workflow, or `gh workflow run release`.
+# Starts when a version tag is pushed: git tag v0.1.0 && git push origin v0.1.0
+# The tagged commit must be on main. Do not rename this file: versionCode is the
+# run number, which restarts from 1 for a renamed workflow.
 on:
-  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
 
 permissions:
   contents: read
@@ -20,15 +24,16 @@ jobs:
     permissions:
       contents: write # create and delete draft releases
     steps:
-      - name: Only from main
-        if: github.ref != 'refs/heads/main'
-        run: |
-          echo "::error::Run the release workflow from main"
-          exit 1
-
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0 # full history, to check the tag is on main
+
+      - name: Check the tag
+        id: tag
+        run: |
+          version=$(tool/check_release_tag.sh "$GITHUB_REF_NAME" "$GITHUB_SHA" origin/main)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
@@ -54,9 +59,11 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          VERSION: ${{ steps.tag.outputs.version }}
         run: |
           export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/release.jks"
-          flutter build apk --release --build-number "$GITHUB_RUN_NUMBER"
+          flutter build apk --release \
+            --build-name "$VERSION" --build-number "$GITHUB_RUN_NUMBER"
 
       - name: Remove keystore
         if: always()
@@ -67,12 +74,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          tag="build-$GITHUB_RUN_NUMBER"
+          set -o pipefail
+          tag="$GITHUB_REF_NAME"
           apk="unfinished-$tag.apk"
           cp build/app/outputs/flutter-apk/app-release.apk "$apk"
-          gh release create "$tag" "$apk" --draft --target "$GITHUB_SHA" \
+          # A re-run of the same tag replaces its draft instead of adding a second one.
+          if [ "$(gh release view "$tag" --json isDraft --jq .isDraft 2>/dev/null)" = "true" ]; then
+            gh release delete "$tag" --yes
+          fi
+          gh release create "$tag" "$apk" --draft --verify-tag \
             --title "Unfinished $tag" --notes "Built from $GITHUB_SHA."
-          # Keep only the newest build draft; published releases are never touched.
+          # Keep only the newest draft; published releases and git tags are never touched.
           gh release list --limit 100 --json tagName,isDraft \
-            --jq ".[] | select(.isDraft and (.tagName | startswith(\"build-\")) and .tagName != \"$tag\") | .tagName" \
+            --jq ".[] | select(.isDraft and .tagName != \"$tag\") | .tagName" \
             | xargs -r -n1 gh release delete --yes

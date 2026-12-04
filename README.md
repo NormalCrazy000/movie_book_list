@@ -47,16 +47,19 @@ The database uses [Drift](https://drift.simonbinder.eu/). After changing a table
 
 ## Release
 
-Release APKs are signed **only on GitHub**, by the manual `release` workflow, with a key
-kept in the secrets of the `release` environment. The key is never in this folder, and
-release builds cannot be made locally (`flutter build apk --release` fails on purpose).
-Design: [docs/superpowers/specs/2026-12-04-ci-release-signing-design.md](docs/superpowers/specs/2026-12-04-ci-release-signing-design.md).
+Release APKs are signed **only on GitHub**, by the `release` workflow, which starts when
+you push a version tag. The key is kept in the secrets of the `release` environment; it
+is never in this folder, and release builds cannot be made locally
+(`flutter build apk --release` fails on purpose). Designs:
+[signing on GitHub](docs/superpowers/specs/2026-12-04-ci-release-signing-design.md),
+[release on tag](docs/superpowers/specs/2026-12-05-release-on-tag-design.md).
 
 ### One-time setup
 
 Run from this folder, signed in with `gh`.
 
-1. Create the `release` environment, usable only from `main`:
+1. Create the `release` environment, usable only from `main` and from `v*` tags
+   (if you already created it before tags were used, run only the last command):
 
    ```sh
    gh api -X PUT "repos/{owner}/{repo}/environments/release" \
@@ -64,6 +67,8 @@ Run from this folder, signed in with `gh`.
      -F 'deployment_branch_policy[custom_branch_policies]=true'
    gh api -X POST "repos/{owner}/{repo}/environments/release/deployment-branch-policies" \
      -f name=main
+   gh api -X POST "repos/{owner}/{repo}/environments/release/deployment-branch-policies" \
+     -f name='v*' -f type=tag
    ```
 
 2. **If you already have a key** (for example `~/.android-keys/unfinished.jks` from
@@ -107,18 +112,27 @@ you must uninstall the app, and with it your list.
 
 ### Build and install
 
-1. Start a build: `gh workflow run release --ref main` (or *Actions* → *release* →
-   *Run workflow*). It runs the checks, then signs the APK and attaches it to a
-   **draft** release `build-N`, visible only to you. Older build drafts are deleted.
+1. Push the commit to `main`, then tag it with the next version and push the tag:
+
+   ```sh
+   git push
+   git tag v0.1.0
+   git push origin v0.1.0
+   ```
+
+   Use `vX.Y.Z` (e.g. `v0.1.0`, then `v0.1.1`, `v0.2.0`…), and only on commits of
+   `main`: any other tag is refused before the key is used. The workflow runs the
+   checks, signs the APK and attaches it to a **draft** release `v0.1.0`, visible only
+   to you; older drafts are deleted. If a build fails, re-run it from the *Actions* tab.
 2. Install it, either:
    - on the phone: open the repository's *Releases* page on GitHub (signed in),
-     download `unfinished-build-N.apk` from the draft and open it (allow installs from
+     download `unfinished-v0.1.0.apk` from the draft and open it (allow installs from
      that app once); or
    - over USB (phone with *USB debugging* on):
 
      ```sh
-     gh release download build-N -p '*.apk'
-     adb install -r unfinished-build-N.apk
+     gh release download v0.1.0 -p '*.apk'
+     adb install -r unfinished-v0.1.0.apk
      ```
 
-Updating is the same: run the workflow again and install the new APK. The list is kept.
+Updating is the same with a higher version tag. The list is kept.

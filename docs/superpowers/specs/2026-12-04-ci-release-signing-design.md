@@ -26,6 +26,7 @@ GitHub**, from repository secrets; the laptop never holds the key after creating
 ## Design
 
 - **Trigger:** manual only (`workflow_dispatch`), workflow `release`, runnable only on `main`.
+  Superseded by [release on tag](2026-12-05-release-on-tag-design.md).
 - **Secrets** in a GitHub *environment* named `release`, restricted to the `main` branch:
   `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`,
   `ANDROID_KEY_PASSWORD`. Fork pull requests never get them.
