@@ -112,15 +112,16 @@ you must uninstall the app, and with it your list.
 
 ### Build and install
 
-1. Push the commit to `main`, then tag it with the next version and push the tag:
+1. On a clean `main`, release the snapshot version in `pubspec.yaml` and push:
 
    ```sh
-   git push
-   git tag v0.1.0
-   git push origin v0.1.0
+   tool/release.sh                 # e.g. 0.1.0-SNAPSHOT: tags v0.1.0, then 0.1.1-SNAPSHOT
+   git push origin main v0.1.0
    ```
 
-   Use `vX.Y.Z` (e.g. `v0.1.0`, then `v0.1.1`, `v0.2.0`…), and only on commits of
+   The script commits `release: v0.1.0`, tags it, and commits the next snapshot; it
+   never pushes. It bumps the last number: for `0.2.0`, first set `pubspec.yaml` to
+   `version: 0.2.0-SNAPSHOT` and commit. Tags must be `vX.Y.Z` on commits of
    `main`: any other tag is refused before the key is used. The workflow runs the
    checks, signs the APK and attaches it to a **draft** release `v0.1.0`, visible only
    to you; older drafts are deleted. If a build fails, re-run it from the *Actions* tab.

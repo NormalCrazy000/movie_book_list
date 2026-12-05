@@ -2,7 +2,7 @@ name: unfinished
 description: "Track what you left half-way."
 publish_to: 'none'
 
-version: 0.1.0+1
+version: 0.1.0-SNAPSHOT
 
 environment:
   sdk: ^3.14.0
