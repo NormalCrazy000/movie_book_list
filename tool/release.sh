@@ -35,4 +35,4 @@ set_version "$next"
 git commit -q -am "chore: start $next"
 
 echo "Tagged $tag; pubspec.yaml is now $next."
-echo "Push both with: git push origin main $tag"
+echo "Push both with: git push --atomic origin main $tag"

@@ -78,7 +78,7 @@ void main() {
       await git(['rev-parse', 'v0.1.0']),
     );
     expect(await git(['status', '--porcelain']), '');
-    expect(r.stdout, contains('git push origin main v0.1.0'));
+    expect(r.stdout, contains('git push --atomic origin main v0.1.0'));
   });
 
   test('multi-digit patch', () async {

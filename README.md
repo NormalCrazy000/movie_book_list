@@ -116,7 +116,7 @@ you must uninstall the app, and with it your list.
 
    ```sh
    tool/release.sh                 # e.g. 0.1.0-SNAPSHOT: tags v0.1.0, then 0.1.1-SNAPSHOT
-   git push origin main v0.1.0
+   git push --atomic origin main v0.1.0   # both or neither
    ```
 
    The script commits `release: v0.1.0`, tags it, and commits the next snapshot; it
