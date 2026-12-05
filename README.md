@@ -137,3 +137,7 @@ you must uninstall the app, and with it your list.
      ```
 
 Updating is the same with a higher version tag. The list is kept.
+
+## License
+
+[MIT](LICENSE) © 2026 NormalCrazy000
