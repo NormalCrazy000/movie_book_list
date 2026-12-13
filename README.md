@@ -45,6 +45,31 @@ The database uses [Drift](https://drift.simonbinder.eu/). After changing a table
 3. snapshot the schema: `dart run drift_dev make-migrations`;
 4. add a migration test under `test/data/migrations/`. Never drop user data.
 
+### Gradle checksums
+
+Gradle checks every downloaded build dependency (Android Gradle plugin, Kotlin,
+Flutter engine, …) against `android/gradle/verification-metadata.xml`, and the Gradle
+distribution against `distributionSha256Sum` in
+`android/gradle/wrapper/gradle-wrapper.properties`. After changing Flutter, a Gradle
+plugin or a package with Android code, the build fails with a verification error until
+you regenerate the list. A release build needs a key, so use a throwaway one:
+
+```sh
+d=$(mktemp -d)
+keytool -genkey -keystore "$d/t.jks" -storepass throwaway -keypass throwaway \
+  -alias t -keyalg RSA -validity 1 -dname CN=throwaway
+flutter build apk --debug   # creates android/gradlew
+(cd android && ANDROID_KEYSTORE_PATH="$d/t.jks" ANDROID_KEYSTORE_PASSWORD=throwaway \
+  ANDROID_KEY_ALIAS=t ANDROID_KEY_PASSWORD=throwaway \
+  ./gradlew --write-verification-metadata sha256 \
+  -Ptarget-platform=android-arm,android-arm64,android-x64 assembleRelease assembleDebug)
+rm -rf "$d"
+```
+
+Read the diff before committing it: new entries should only be the dependencies you
+changed. For a new Gradle version, take `distributionSha256Sum` from
+`https://services.gradle.org/distributions/gradle-X.Y-all.zip.sha256`.
+
 ## Release
 
 Release APKs are signed **only on GitHub**, by the `release` workflow, which starts when
@@ -123,7 +148,8 @@ you must uninstall the app, and with it your list.
    never pushes. It bumps the last number: for `0.2.0`, first set `pubspec.yaml` to
    `version: 0.2.0-SNAPSHOT` and commit. Tags must be `vX.Y.Z` on commits of
    `main`: any other tag is refused before the key is used. The workflow runs the
-   checks, signs the APK and attaches it to a **draft** release `v0.1.0`, visible only
+   checks, signs the APK, checks its final manifest (no INTERNET, not debuggable,
+   backup on) and attaches it to a **draft** release `v0.1.0`, visible only
    to you; older drafts are deleted. If a build fails, re-run it from the *Actions* tab.
 2. Install it, either:
    - on the phone: open the repository's *Releases* page on GitHub (signed in),

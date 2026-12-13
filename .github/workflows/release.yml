@@ -18,11 +18,12 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
+  # Tag check and tests, in a job that cannot see the signing secrets: test and
+  # build-tool code never runs next to the key unless the build itself needs it.
+  check:
     runs-on: ubuntu-latest
-    environment: release
-    permissions:
-      contents: write # create and delete draft releases
+    outputs:
+      version: ${{ steps.tag.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -44,6 +45,24 @@ jobs:
 
       - run: tool/check.sh
 
+  build:
+    needs: check
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: write # create and delete draft releases
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: 3.50.1
+
+      - run: flutter pub get
+
       - name: Decode keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -59,7 +78,7 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          VERSION: ${{ steps.tag.outputs.version }}
+          VERSION: ${{ needs.check.outputs.version }}
         run: |
           export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/release.jks"
           flutter build apk --release \
@@ -68,6 +87,11 @@ jobs:
       - name: Remove keystore
         if: always()
         run: rm -f "$RUNNER_TEMP/release.jks"
+
+      # The final manifest, with what libraries merged into it: tool/check.sh
+      # only sees the app's own.
+      - name: Check the APK
+        run: tool/check_apk.sh build/app/outputs/flutter-apk/app-release.apk
 
       - name: Draft release
         env:
