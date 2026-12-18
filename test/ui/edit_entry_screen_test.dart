@@ -262,4 +262,139 @@ void main() {
       ('One Piece (colour)', 'with Marco', 54),
     );
   });
+
+  group('volumes to buy', () {
+    Future<void> addVolumes(WidgetTester tester, String text) async {
+      await tester.enterText(field('Volumes to buy'), text);
+      await tap(tester, find.text('Add'));
+    }
+
+    testWidgets('a volume and a range become sorted chips and are saved', (
+      tester,
+    ) async {
+      await pumpApp(tester, [manga]);
+      await tap(tester, find.text('One Piece'));
+
+      await addVolumes(tester, '5-7');
+      await addVolumes(tester, '3');
+      // A duplicate is ignored without an error.
+      await addVolumes(tester, '6');
+
+      final chips = tester
+          .widgetList<InputChip>(find.byType(InputChip))
+          .map((c) => (c.label as Text).data);
+      expect(chips, ['Vol. 3', 'Vol. 5', 'Vol. 6', 'Vol. 7']);
+      expect(
+        tester.widget<TextFormField>(field('Volumes to buy')).controller!.text,
+        isEmpty,
+      );
+
+      await tap(tester, find.text('Save'));
+      expect(find.text('To buy: 3, 5, 6, 7'), findsOneWidget);
+      final got = (await stored(tester, EntryStatus.inProgress)).single;
+      expect(got.missingVolumes, [3, 5, 6, 7]);
+    });
+
+    testWidgets('bad text shows an error and adds nothing', (tester) async {
+      await pumpApp(tester, [manga]);
+      await tap(tester, find.text('One Piece'));
+
+      await addVolumes(tester, '9-5');
+      expect(find.text('Enter a volume or a range, e.g. 5-9'), findsOneWidget);
+      await addVolumes(tester, '0');
+      expect(find.text('Must be at least 1'), findsOneWidget);
+      await addVolumes(tester, '1-201');
+      expect(find.text('At most 200 volumes at a time'), findsOneWidget);
+      expect(find.byType(InputChip), findsNothing);
+
+      // A good value clears the error.
+      await addVolumes(tester, '2');
+      expect(find.text('At most 200 volumes at a time'), findsNothing);
+    });
+
+    testWidgets('Save adds the text still in the field', (tester) async {
+      await pumpApp(tester, [manga]);
+      await tap(tester, find.text('One Piece'));
+
+      await tester.enterText(field('Volumes to buy'), '4');
+      await tap(tester, find.text('Save'));
+
+      final got = (await stored(tester, EntryStatus.inProgress)).single;
+      expect(got.missingVolumes, [4]);
+    });
+
+    testWidgets('Save with bad text in the field shows the error', (
+      tester,
+    ) async {
+      await pumpApp(tester, [manga]);
+      await tap(tester, find.text('One Piece'));
+
+      await tester.enterText(field('Volumes to buy'), '0');
+      await tap(tester, find.text('Save'));
+
+      expect(find.text('Must be at least 1'), findsOneWidget);
+      expect(find.text('Edit entry'), findsOneWidget);
+      final got = (await stored(tester, EntryStatus.inProgress)).single;
+      expect(got.missingVolumes, isEmpty);
+    });
+
+    testWidgets('the X on a chip removes the volume', (tester) async {
+      await pumpApp(tester, [
+        manga.copyWith(missingVolumes: [3, 7]),
+      ]);
+      await tap(tester, find.text('One Piece'));
+
+      await tap(tester, find.byTooltip('Remove volume 3'));
+      expect(find.text('Vol. 3'), findsNothing);
+      await tap(tester, find.text('Save'));
+
+      final got = (await stored(tester, EntryStatus.inProgress)).single;
+      expect(got.missingVolumes, [7]);
+    });
+
+    testWidgets('a to-start manga has the field, a book does not', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await tap(tester, find.text('To start'));
+      await openNew(tester);
+      expect(field('Volumes to buy'), findsOneWidget);
+
+      await tester.enterText(field('Title'), 'Berserk');
+      await addVolumes(tester, '1-2');
+      await tap(tester, find.text('Save'));
+      final got = (await stored(tester, EntryStatus.toStart)).single;
+      expect(got.missingVolumes, [1, 2]);
+
+      await tap(tester, find.text('Berserk'));
+      await tap(tester, find.text('Book'));
+      expect(field('Volumes to buy'), findsNothing);
+    });
+
+    testWidgets('switching a manga to book clears them', (tester) async {
+      await pumpApp(tester, [
+        manga.copyWith(missingVolumes: [3]),
+      ]);
+      await tap(tester, find.text('One Piece'));
+
+      await tap(tester, find.text('Book'));
+      await tap(tester, find.text('Save'));
+
+      expect(find.text('To buy: 3'), findsNothing);
+      final got = (await stored(tester, EntryStatus.inProgress)).single;
+      expect(got.missingVolumes, isEmpty);
+    });
+
+    testWidgets('Undo after Finished brings them back', (tester) async {
+      await pumpApp(tester, [
+        manga.copyWith(missingVolumes: [3, 7]),
+      ]);
+      await tap(tester, find.text('One Piece'));
+
+      await tap(tester, find.text('Finished'));
+      await tap(tester, find.text('Undo'));
+
+      expect(find.text('To buy: 3, 7'), findsOneWidget);
+    });
+  });
 }

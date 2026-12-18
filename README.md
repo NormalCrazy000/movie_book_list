@@ -3,7 +3,9 @@
 A personal Android app that answers one question: **what have I left half-way, and
 where did I stop?** It tracks manga (volume), TV series (season and episode), books
 (optional page) and films (optional minute). A second list keeps things you want to
-start, each with a free-text note. Finished titles are deleted: there is no history
+start, each with a free-text note. A manga on either list can also keep the volumes you
+still have to buy: type one (`7`) or a range (`5-9`) on its screen, and its row shows
+`To buy: 3, 7, 12`. Finished titles are deleted: there is no history
 and no ratings.
 
 Privacy: the app has no internet permission and no account. The data stays on the

@@ -51,6 +51,13 @@ class _EditEntryScreenState extends State<EditEntryScreen> {
   late final TextEditingController _page;
   late final TextEditingController _minute;
   late final TextEditingController _note;
+  late final TextEditingController _toBuy;
+
+  /// Manga volumes still to buy, as edited; stored with *Save*.
+  late List<int> _missingVolumes;
+
+  /// Why the text in the volumes-to-buy field was refused; `null` if it was not.
+  String? _toBuyError;
 
   bool get _isNew => widget.entry == null;
 
@@ -70,6 +77,8 @@ class _EditEntryScreenState extends State<EditEntryScreen> {
     _page = TextEditingController(text: text(e?.page));
     _minute = TextEditingController(text: text(e?.minute));
     _note = TextEditingController(text: e?.note ?? '');
+    _toBuy = TextEditingController();
+    _missingVolumes = [...?e?.missingVolumes];
   }
 
   @override
@@ -82,6 +91,7 @@ class _EditEntryScreenState extends State<EditEntryScreen> {
       _page,
       _minute,
       _note,
+      _toBuy,
     ]) {
       c.dispose();
     }
@@ -99,6 +109,7 @@ class _EditEntryScreenState extends State<EditEntryScreen> {
     page: int.tryParse(_page.text),
     minute: int.tryParse(_minute.text),
     note: _note.text,
+    missingVolumes: _missingVolumes,
     createdAt: widget.entry?.createdAt,
     updatedAt: widget.entry?.updatedAt,
   ).normalized();
@@ -109,6 +120,13 @@ class _EditEntryScreenState extends State<EditEntryScreen> {
 
   Future<void> _save() async {
     if (_busy || !_form.currentState!.validate()) return;
+    // Text typed in the volumes-to-buy field without *Add* is added too,
+    // instead of being lost.
+    if (_type == MediaType.manga &&
+        _toBuy.text.trim().isNotEmpty &&
+        !_addToBuy()) {
+      return;
+    }
     final entry = _fromForm();
     if (entry.problems().isNotEmpty) return;
     _busy = true;
@@ -127,6 +145,25 @@ class _EditEntryScreenState extends State<EditEntryScreen> {
     if (!mounted) return;
     Navigator.of(context)
         .pop(removed == null ? null : Removal(removed, message));
+  }
+
+  /// Adds the volume or range typed in the volumes-to-buy field, or shows
+  /// why it was refused; returns whether it was added. Duplicates are ignored.
+  bool _addToBuy() {
+    final (:volumes, :problem) = parseVolumes(_toBuy.text);
+    setState(() {
+      _toBuyError = switch (problem) {
+        null => null,
+        VolumeInputProblem.malformed => 'Enter a volume or a range, e.g. 5-9',
+        VolumeInputProblem.tooSmall => 'Must be at least 1',
+        VolumeInputProblem.rangeTooLong =>
+          'At most $maxVolumeRange volumes at a time',
+      };
+      if (problem != null) return;
+      _missingVolumes = {..._missingVolumes, ...volumes}.toList()..sort();
+      _toBuy.clear();
+    });
+    return problem == null;
   }
 
   void _start() {
@@ -181,6 +218,8 @@ class _EditEntryScreenState extends State<EditEntryScreen> {
               onSelectionChanged: (s) => setState(() => _type = s.single),
             ),
             if (inProgress) ..._stopFields(),
+            // Manga of both lists can have volumes to buy.
+            if (_type == MediaType.manga) ..._toBuyFields(),
             const SizedBox(height: 16),
             TextFormField(
               controller: _note,
@@ -224,6 +263,47 @@ class _EditEntryScreenState extends State<EditEntryScreen> {
     MediaType.book => [_number(_page, 'Page (optional)')],
     MediaType.film => [_number(_minute, 'Minute (optional)', min: 0)],
   };
+
+  List<Widget> _toBuyFields() => [
+    Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: TextFormField(
+        controller: _toBuy,
+        decoration: InputDecoration(
+          labelText: 'Volumes to buy',
+          hintText: 'e.g. 7 or 5-9',
+          errorText: _toBuyError,
+          suffixIcon: TextButton(
+            onPressed: _addToBuy,
+            child: const Text('Add'),
+          ),
+        ),
+        // `signed` puts a minus key on the number pad, for ranges.
+        keyboardType: const TextInputType.numberWithOptions(signed: true),
+        inputFormatters: [
+          FilteringTextInputFormatter.allow(RegExp(r'[0-9 -]')),
+          LengthLimitingTextInputFormatter(15),
+        ],
+        onFieldSubmitted: (_) => _addToBuy(),
+      ),
+    ),
+    if (_missingVolumes.isNotEmpty)
+      Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          children: [
+            for (final v in _missingVolumes)
+              InputChip(
+                label: Text('Vol. $v'),
+                deleteButtonTooltipMessage: 'Remove volume $v',
+                onDeleted: () => setState(() => _missingVolumes.remove(v)),
+              ),
+          ],
+        ),
+      ),
+  ];
 
   Widget _number(
     TextEditingController controller,
