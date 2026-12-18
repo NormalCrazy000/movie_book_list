@@ -28,18 +28,34 @@ final class EntryRepository {
             OrderingTerm.desc(entries.id),
             OrderingTerm.asc(volumes.volume),
           ]);
-    return query.watch().map((rows) {
-      // Insertion order keeps the order of the query.
-      final byId = <int, (EntryRow, List<int>)>{};
-      for (final row in rows) {
-        final entry = row.readTable(entries);
-        final (_, missing) = byId.putIfAbsent(entry.id, () => (entry, []));
-        final volume = row.readTableOrNull(volumes)?.volume;
-        if (volume != null) missing.add(volume);
-      }
-      return [for (final (row, missing) in byId.values) _toEntry(row, missing)];
-    });
+    return query.watch().map(_grouped);
   }
+
+  /// The manga with volumes still to buy, from both lists, by title, each
+  /// with its missing volumes.
+  Stream<List<Entry>> watchToBuy() {
+    final entries = _db.entries;
+    final volumes = _db.missingVolumes;
+    // Inner join: only entries with at least one missing volume, which only
+    // manga can have.
+    final query =
+        _db.select(entries).join([
+          innerJoin(volumes, volumes.entryId.equalsExp(entries.id)),
+        ])..orderBy([
+          // SQLite's NOCASE ignores the case of ASCII letters only: `È`
+          // still sorts apart from `è`.
+          OrderingTerm.asc(entries.title.collate(Collate.noCase)),
+          OrderingTerm.asc(entries.id),
+          OrderingTerm.asc(volumes.volume),
+        ]);
+    return query.watch().map(_grouped);
+  }
+
+  /// Marks one volume of a manga as bought by removing it from the volumes
+  /// to buy. `updatedAt` is left alone, so the other lists keep their order.
+  Future<void> markBought(int entryId, int volume) => (_db.delete(
+    _db.missingVolumes,
+  )..where((t) => t.entryId.equals(entryId) & t.volume.equals(volume))).go();
 
   /// Stores a new entry and returns it as stored (with id and timestamps).
   ///
@@ -138,6 +154,20 @@ final class EntryRepository {
       throw ArgumentError.value(entry, 'entry', 'invalid: $problems');
     }
     return entry.normalized();
+  }
+
+  /// Turns joined rows (one per missing volume, or one with no volume) into
+  /// entries, keeping the order of the query.
+  List<Entry> _grouped(List<TypedResult> rows) {
+    // Insertion order keeps the order of the query.
+    final byId = <int, (EntryRow, List<int>)>{};
+    for (final row in rows) {
+      final entry = row.readTable(_db.entries);
+      final (_, missing) = byId.putIfAbsent(entry.id, () => (entry, []));
+      final volume = row.readTableOrNull(_db.missingVolumes)?.volume;
+      if (volume != null) missing.add(volume);
+    }
+    return [for (final (row, missing) in byId.values) _toEntry(row, missing)];
   }
 
   static Entry _toEntry(EntryRow r, List<int> missingVolumes) => Entry(

@@ -157,6 +157,27 @@ void main() {
     await tester.tap(find.text('To start'));
     await tester.pumpAndSettle();
     expect(find.text('Nothing to start.'), findsOneWidget);
+
+    await tester.tap(find.text('To buy'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nothing to buy.'), findsOneWidget);
+  });
+
+  testWidgets('To buy tab hides the type filter and Add', (tester) async {
+    await pumpApp(tester, []);
+    expect(find.byType(ChoiceChip), findsNWidgets(5));
+    expect(find.byTooltip('Add'), findsOneWidget);
+
+    await tester.tap(find.text('To buy'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ChoiceChip), findsNothing);
+    expect(find.byTooltip('Add'), findsNothing);
+
+    // Back on a list, they come back.
+    await tester.tap(find.text('To start'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ChoiceChip), findsNWidgets(5));
+    expect(find.byTooltip('Add'), findsOneWidget);
   });
 
   testWidgets('long title and note do not overflow', (tester) async {

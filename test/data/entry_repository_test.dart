@@ -211,4 +211,53 @@ void main() {
       expect((await inProgress()).single.missingVolumes, [60]);
     });
   });
+
+  group('to buy', () {
+    Future<List<Entry>> toBuy() => repo.watchToBuy().first;
+
+    test('watchToBuy lists manga with missing volumes from both lists, '
+        'by title ignoring case', () async {
+      await repo.add(manga.copyWith(missingVolumes: [60, 55]));
+      await repo.add(manga.copyWith(title: 'Akira'));
+      await repo.add(series);
+      await repo.add(
+        const Entry(
+          type: MediaType.manga,
+          title: 'berserk',
+          status: EntryStatus.toStart,
+          missingVolumes: [1],
+        ),
+      );
+
+      final list = await toBuy();
+      expect(list.map((e) => e.title), ['berserk', 'One Piece']);
+      expect(list.map((e) => e.missingVolumes), [
+        [1],
+        [55, 60],
+      ]);
+    });
+
+    test('markBought removes one volume', () async {
+      final e = await repo.add(manga.copyWith(missingVolumes: [3, 7]));
+      await repo.markBought(e.id!, 3);
+      expect((await toBuy()).single.missingVolumes, [7]);
+    });
+
+    test('a manga leaves the list when its last volume is bought', () async {
+      final e = await repo.add(manga.copyWith(missingVolumes: [3]));
+      await repo.markBought(e.id!, 3);
+      expect(await toBuy(), isEmpty);
+      expect((await inProgress()).single.missingVolumes, isEmpty);
+    });
+
+    test('markBought keeps updatedAt and the order of the lists', () async {
+      final a = await repo.add(manga.copyWith(missingVolumes: [3]));
+      await repo.add(series);
+      await repo.markBought(a.id!, 3);
+
+      final list = await inProgress();
+      expect(list.map((e) => e.title), ['Severance', 'One Piece']);
+      expect(list.last.updatedAt, a.updatedAt);
+    });
+  });
 }

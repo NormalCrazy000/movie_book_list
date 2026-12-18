@@ -5,8 +5,10 @@ import 'package:unfinished/data/entry_repository.dart';
 import 'package:unfinished/domain/entry.dart';
 import 'package:unfinished/ui/edit_entry_screen.dart';
 import 'package:unfinished/ui/entry_tile.dart';
+import 'package:unfinished/ui/to_buy_list.dart';
 
-/// The two lists, *In progress* and *To start*, with a type filter.
+/// The two lists, *In progress* and *To start*, with a type filter, and the
+/// *To buy* tab with the manga volumes still to buy.
 class HomeScreen extends StatefulWidget {
   /// Creates the home screen on top of [repository].
   const HomeScreen({required this.repository, super.key});
@@ -20,13 +22,20 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen>
     with SingleTickerProviderStateMixin {
-  late final TabController _tabs = TabController(length: 2, vsync: this);
+  late final TabController _tabs = TabController(length: 3, vsync: this)
+    // The filter and Add follow the selected tab.
+    ..addListener(() => setState(() {}));
   late final Stream<List<Entry>> _inProgress = widget.repository.watch(
     EntryStatus.inProgress,
   );
   late final Stream<List<Entry>> _toStart = widget.repository.watch(
     EntryStatus.toStart,
   );
+  late final Stream<List<Entry>> _toBuy = widget.repository.watchToBuy();
+
+  /// The *To buy* tab holds only manga and adds nothing, so it has no type
+  /// filter and no *Add* button.
+  bool get _onToBuy => _tabs.index == 2;
 
   /// Selected type filter; `null` means all types.
   MediaType? _filter;
@@ -45,6 +54,8 @@ class _HomeScreenState extends State<HomeScreen>
         builder: (_) => EditEntryScreen(
           repository: repository,
           entry: entry,
+          // The To buy tab only opens existing entries, so its index never
+          // picks the list of a new one.
           newStatus: _tabs.index == 0
               ? EntryStatus.inProgress
               : EntryStatus.toStart,
@@ -75,15 +86,17 @@ class _HomeScreenState extends State<HomeScreen>
           tabs: const [
             Tab(text: 'In progress'),
             Tab(text: 'To start'),
+            Tab(text: 'To buy'),
           ],
         ),
       ),
       body: Column(
         children: [
-          _FilterChips(
-            selected: _filter,
-            onSelected: (type) => setState(() => _filter = type),
-          ),
+          if (!_onToBuy)
+            _FilterChips(
+              selected: _filter,
+              onSelected: (type) => setState(() => _filter = type),
+            ),
           Expanded(
             child: TabBarView(
               controller: _tabs,
@@ -101,16 +114,24 @@ class _HomeScreenState extends State<HomeScreen>
                   emptyText: 'Nothing to start.',
                   onTap: (e) => _openEditor(entry: e),
                 ),
+                ToBuyList(
+                  stream: _toBuy,
+                  onOpen: (e) => _openEditor(entry: e),
+                  onBought: (e, volume) =>
+                      widget.repository.markBought(e.id!, volume),
+                ),
               ],
             ),
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton(
-        tooltip: 'Add',
-        onPressed: () => _openEditor(),
-        child: const Icon(Icons.add),
-      ),
+      floatingActionButton: _onToBuy
+          ? null
+          : FloatingActionButton(
+              tooltip: 'Add',
+              onPressed: () => _openEditor(),
+              child: const Icon(Icons.add),
+            ),
     );
   }
 }
