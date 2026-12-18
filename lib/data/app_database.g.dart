@@ -716,15 +716,248 @@ class EntriesCompanion extends UpdateCompanion<EntryRow> {
   }
 }
 
+class $MissingVolumesTable extends MissingVolumes
+    with TableInfo<$MissingVolumesTable, MissingVolumeRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MissingVolumesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _entryIdMeta = const VerificationMeta(
+    'entryId',
+  );
+  @override
+  late final GeneratedColumn<int> entryId = GeneratedColumn<int>(
+    'entry_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES entries (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _volumeMeta = const VerificationMeta('volume');
+  @override
+  late final GeneratedColumn<int> volume = GeneratedColumn<int>(
+    'volume',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [entryId, volume];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'missing_volumes';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<MissingVolumeRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('entry_id')) {
+      context.handle(
+        _entryIdMeta,
+        entryId.isAcceptableOrUnknown(data['entry_id']!, _entryIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_entryIdMeta);
+    }
+    if (data.containsKey('volume')) {
+      context.handle(
+        _volumeMeta,
+        volume.isAcceptableOrUnknown(data['volume']!, _volumeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_volumeMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {entryId, volume};
+  @override
+  MissingVolumeRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MissingVolumeRow(
+      entryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}entry_id'],
+      )!,
+      volume: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}volume'],
+      )!,
+    );
+  }
+
+  @override
+  $MissingVolumesTable createAlias(String alias) {
+    return $MissingVolumesTable(attachedDatabase, alias);
+  }
+}
+
+class MissingVolumeRow extends DataClass
+    implements Insertable<MissingVolumeRow> {
+  /// The manga the volume belongs to.
+  final int entryId;
+
+  /// Volume number, 1 or more.
+  final int volume;
+  const MissingVolumeRow({required this.entryId, required this.volume});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['entry_id'] = Variable<int>(entryId);
+    map['volume'] = Variable<int>(volume);
+    return map;
+  }
+
+  MissingVolumesCompanion toCompanion(bool nullToAbsent) {
+    return MissingVolumesCompanion(
+      entryId: Value(entryId),
+      volume: Value(volume),
+    );
+  }
+
+  factory MissingVolumeRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MissingVolumeRow(
+      entryId: serializer.fromJson<int>(json['entryId']),
+      volume: serializer.fromJson<int>(json['volume']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'entryId': serializer.toJson<int>(entryId),
+      'volume': serializer.toJson<int>(volume),
+    };
+  }
+
+  MissingVolumeRow copyWith({int? entryId, int? volume}) => MissingVolumeRow(
+    entryId: entryId ?? this.entryId,
+    volume: volume ?? this.volume,
+  );
+  MissingVolumeRow copyWithCompanion(MissingVolumesCompanion data) {
+    return MissingVolumeRow(
+      entryId: data.entryId.present ? data.entryId.value : this.entryId,
+      volume: data.volume.present ? data.volume.value : this.volume,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MissingVolumeRow(')
+          ..write('entryId: $entryId, ')
+          ..write('volume: $volume')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(entryId, volume);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MissingVolumeRow &&
+          other.entryId == this.entryId &&
+          other.volume == this.volume);
+}
+
+class MissingVolumesCompanion extends UpdateCompanion<MissingVolumeRow> {
+  final Value<int> entryId;
+  final Value<int> volume;
+  final Value<int> rowid;
+  const MissingVolumesCompanion({
+    this.entryId = const Value.absent(),
+    this.volume = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  MissingVolumesCompanion.insert({
+    required int entryId,
+    required int volume,
+    this.rowid = const Value.absent(),
+  }) : entryId = Value(entryId),
+       volume = Value(volume);
+  static Insertable<MissingVolumeRow> custom({
+    Expression<int>? entryId,
+    Expression<int>? volume,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (entryId != null) 'entry_id': entryId,
+      if (volume != null) 'volume': volume,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  MissingVolumesCompanion copyWith({
+    Value<int>? entryId,
+    Value<int>? volume,
+    Value<int>? rowid,
+  }) {
+    return MissingVolumesCompanion(
+      entryId: entryId ?? this.entryId,
+      volume: volume ?? this.volume,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (entryId.present) {
+      map['entry_id'] = Variable<int>(entryId.value);
+    }
+    if (volume.present) {
+      map['volume'] = Variable<int>(volume.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MissingVolumesCompanion(')
+          ..write('entryId: $entryId, ')
+          ..write('volume: $volume, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $EntriesTable entries = $EntriesTable(this);
+  late final $MissingVolumesTable missingVolumes = $MissingVolumesTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
-  List<DatabaseSchemaEntity> get allSchemaEntities => [entries];
+  List<DatabaseSchemaEntity> get allSchemaEntities => [entries, missingVolumes];
+  @override
+  StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'entries',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('missing_volumes', kind: UpdateKind.delete)],
+    ),
+  ]);
 }
 
 typedef $$EntriesTableCreateCompanionBuilder = EntriesCompanion Function({
@@ -755,6 +988,29 @@ typedef $$EntriesTableUpdateCompanionBuilder = EntriesCompanion Function({
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
 });
+
+final class $$EntriesTableReferences
+    extends BaseReferences<_$AppDatabase, $EntriesTable, EntryRow> {
+  $$EntriesTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$MissingVolumesTable, List<MissingVolumeRow>>
+  _missingVolumesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.missingVolumes,
+    aliasName: 'entries__id__missing_volumes__entry_id',
+  );
+
+  $$MissingVolumesTableProcessedTableManager get missingVolumesRefs {
+    final manager = $$MissingVolumesTableTableManager(
+      $_db,
+      $_db.missingVolumes,
+    ).filter((f) => f.entryId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_missingVolumesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
 
 class $$EntriesTableFilterComposer
     extends Composer<_$AppDatabase, $EntriesTable> {
@@ -826,6 +1082,31 @@ class $$EntriesTableFilterComposer
     column: $table.updatedAt,
     builder: (column) => ColumnFilters(column),
   );
+
+  Expression<bool> missingVolumesRefs(
+    Expression<bool> Function($$MissingVolumesTableFilterComposer f) f,
+  ) {
+    final $$MissingVolumesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.missingVolumes,
+      getReferencedColumn: (t) => t.entryId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MissingVolumesTableFilterComposer(
+            $db: $db,
+            $table: $db.missingVolumes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$EntriesTableOrderingComposer
@@ -942,6 +1223,31 @@ class $$EntriesTableAnnotationComposer
 
   GeneratedColumn<DateTime> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  Expression<T> missingVolumesRefs<T extends Object>(
+    Expression<T> Function($$MissingVolumesTableAnnotationComposer a) f,
+  ) {
+    final $$MissingVolumesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.missingVolumes,
+      getReferencedColumn: (t) => t.entryId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MissingVolumesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.missingVolumes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$EntriesTableTableManager
@@ -955,9 +1261,9 @@ class $$EntriesTableTableManager
           $$EntriesTableAnnotationComposer,
           $$EntriesTableCreateCompanionBuilder,
           $$EntriesTableUpdateCompanionBuilder,
-          (EntryRow, BaseReferences<_$AppDatabase, $EntriesTable, EntryRow>),
+          (EntryRow, $$EntriesTableReferences),
           EntryRow,
-          PrefetchHooks Function()
+          PrefetchHooks Function({bool missingVolumesRefs})
         > {
   $$EntriesTableTableManager(_$AppDatabase db, $EntriesTable table)
     : super(
@@ -1030,15 +1336,42 @@ class $$EntriesTableTableManager
               .map(
                 (e) => (
                   e.readTable<$EntriesTable, EntryRow>(table),
-                  BaseReferences<_$AppDatabase, $EntriesTable, EntryRow>(
-                    db,
-                    table,
-                    e,
-                  ),
+                  $$EntriesTableReferences(db, table, e),
                 ),
               )
               .toList(),
-          prefetchHooksCallback: null,
+          prefetchHooksCallback: ({missingVolumesRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [
+                if (missingVolumesRefs) db.missingVolumes,
+              ],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (missingVolumesRefs)
+                    await $_getPrefetchedDataByColumns<
+                      EntryRow,
+                      $EntriesTable,
+                      MissingVolumeRow,
+                      $MissingVolumesTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$EntriesTableReferences
+                          ._missingVolumesRefsTable(db),
+                      managerFromTypedResult: (p0) => $$EntriesTableReferences(
+                        db,
+                        table,
+                        p0,
+                      ).missingVolumesRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'entry_id',
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
         ),
       );
 }
@@ -1053,9 +1386,274 @@ typedef $$EntriesTableProcessedTableManager =
       $$EntriesTableAnnotationComposer,
       $$EntriesTableCreateCompanionBuilder,
       $$EntriesTableUpdateCompanionBuilder,
-      (EntryRow, BaseReferences<_$AppDatabase, $EntriesTable, EntryRow>),
+      (EntryRow, $$EntriesTableReferences),
       EntryRow,
-      PrefetchHooks Function()
+      PrefetchHooks Function({bool missingVolumesRefs})
+    >;
+typedef $$MissingVolumesTableCreateCompanionBuilder =
+    MissingVolumesCompanion Function({
+      required int entryId,
+      required int volume,
+      Value<int> rowid,
+    });
+typedef $$MissingVolumesTableUpdateCompanionBuilder =
+    MissingVolumesCompanion Function({
+      Value<int> entryId,
+      Value<int> volume,
+      Value<int> rowid,
+    });
+
+final class $$MissingVolumesTableReferences
+    extends
+        BaseReferences<_$AppDatabase, $MissingVolumesTable, MissingVolumeRow> {
+  $$MissingVolumesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $EntriesTable _entryIdTable(_$AppDatabase db) =>
+      db.entries.createAlias('missing_volumes__entry_id__entries__id');
+
+  $$EntriesTableProcessedTableManager get entryId {
+    final $_column = $_itemColumn<int>('entry_id')!;
+
+    final manager = $$EntriesTableTableManager(
+      $_db,
+      $_db.entries,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_entryIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$MissingVolumesTableFilterComposer
+    extends Composer<_$AppDatabase, $MissingVolumesTable> {
+  $$MissingVolumesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get volume => $composableBuilder(
+    column: $table.volume,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$EntriesTableFilterComposer get entryId {
+    final $$EntriesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.entryId,
+      referencedTable: $db.entries,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$EntriesTableFilterComposer(
+            $db: $db,
+            $table: $db.entries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$MissingVolumesTableOrderingComposer
+    extends Composer<_$AppDatabase, $MissingVolumesTable> {
+  $$MissingVolumesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get volume => $composableBuilder(
+    column: $table.volume,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$EntriesTableOrderingComposer get entryId {
+    final $$EntriesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.entryId,
+      referencedTable: $db.entries,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$EntriesTableOrderingComposer(
+            $db: $db,
+            $table: $db.entries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$MissingVolumesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $MissingVolumesTable> {
+  $$MissingVolumesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get volume =>
+      $composableBuilder(column: $table.volume, builder: (column) => column);
+
+  $$EntriesTableAnnotationComposer get entryId {
+    final $$EntriesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.entryId,
+      referencedTable: $db.entries,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$EntriesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.entries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$MissingVolumesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $MissingVolumesTable,
+          MissingVolumeRow,
+          $$MissingVolumesTableFilterComposer,
+          $$MissingVolumesTableOrderingComposer,
+          $$MissingVolumesTableAnnotationComposer,
+          $$MissingVolumesTableCreateCompanionBuilder,
+          $$MissingVolumesTableUpdateCompanionBuilder,
+          (MissingVolumeRow, $$MissingVolumesTableReferences),
+          MissingVolumeRow,
+          PrefetchHooks Function({bool entryId})
+        > {
+  $$MissingVolumesTableTableManager(
+    _$AppDatabase db,
+    $MissingVolumesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MissingVolumesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$MissingVolumesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$MissingVolumesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> entryId = const Value.absent(),
+                Value<int> volume = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => MissingVolumesCompanion(
+                entryId: entryId,
+                volume: volume,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required int entryId,
+                required int volume,
+                Value<int> rowid = const Value.absent(),
+              }) => MissingVolumesCompanion.insert(
+                entryId: entryId,
+                volume: volume,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$MissingVolumesTable, MissingVolumeRow>(table),
+                  $$MissingVolumesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({entryId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (entryId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.entryId,
+                        referencedTable: $$MissingVolumesTableReferences
+                            ._entryIdTable(db),
+                        referencedColumn: $$MissingVolumesTableReferences
+                            ._entryIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$MissingVolumesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $MissingVolumesTable,
+      MissingVolumeRow,
+      $$MissingVolumesTableFilterComposer,
+      $$MissingVolumesTableOrderingComposer,
+      $$MissingVolumesTableAnnotationComposer,
+      $$MissingVolumesTableCreateCompanionBuilder,
+      $$MissingVolumesTableUpdateCompanionBuilder,
+      (MissingVolumeRow, $$MissingVolumesTableReferences),
+      MissingVolumeRow,
+      PrefetchHooks Function({bool entryId})
     >;
 
 class $AppDatabaseManager {
@@ -1063,4 +1661,6 @@ class $AppDatabaseManager {
   $AppDatabaseManager(this._db);
   $$EntriesTableTableManager get entries =>
       $$EntriesTableTableManager(_db, _db.entries);
+  $$MissingVolumesTableTableManager get missingVolumes =>
+      $$MissingVolumesTableTableManager(_db, _db.missingVolumes);
 }

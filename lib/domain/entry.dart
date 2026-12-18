@@ -36,8 +36,50 @@ enum EntryProblem {
   /// An in-progress series has no episode.
   missingEpisode,
 
-  /// A volume, season, episode or page below 1, or a minute below 0.
+  /// A volume, season, episode, page or missing volume below 1, or a minute
+  /// below 0.
   numberTooSmall,
+}
+
+/// Why text typed as volumes to buy was refused by [parseVolumes].
+enum VolumeInputProblem {
+  /// Not a volume (`7`) nor a range (`5-9`).
+  malformed,
+
+  /// A volume below 1.
+  tooSmall,
+
+  /// A range of more than [maxVolumeRange] volumes.
+  rangeTooLong,
+}
+
+/// The most volumes one range may add, so a typo such as `1-9999` cannot
+/// fill the list.
+const maxVolumeRange = 200;
+
+/// A volume or a range of volumes; numbers have at most 6 digits, like the
+/// volume field.
+final _volumeInput = RegExp(r'^(\d{1,6})(?:\s*-\s*(\d{1,6}))?$');
+
+/// Parses a single volume (`7`) or a range (`5-9`) typed as volumes to buy.
+///
+/// Returns the volumes in order, or no volumes and the [VolumeInputProblem].
+({List<int> volumes, VolumeInputProblem? problem}) parseVolumes(String text) {
+  const none = <int>[];
+  final match = _volumeInput.firstMatch(text.trim());
+  if (match == null) {
+    return (volumes: none, problem: VolumeInputProblem.malformed);
+  }
+  final first = int.parse(match[1]!);
+  final last = match[2] == null ? first : int.parse(match[2]!);
+  if (first < 1) return (volumes: none, problem: VolumeInputProblem.tooSmall);
+  if (last < first) {
+    return (volumes: none, problem: VolumeInputProblem.malformed);
+  }
+  if (last - first + 1 > maxVolumeRange) {
+    return (volumes: none, problem: VolumeInputProblem.rangeTooLong);
+  }
+  return (volumes: [for (var v = first; v <= last; v++) v], problem: null);
 }
 
 /// A title on one of the two lists, with where the user stopped.
@@ -54,6 +96,7 @@ final class Entry {
     this.page,
     this.minute,
     this.note,
+    this.missingVolumes = const [],
     this.createdAt,
     this.updatedAt,
   });
@@ -88,6 +131,10 @@ final class Entry {
   /// Free-text note.
   final String? note;
 
+  /// Manga volumes still to buy, on either list; sorted and without
+  /// duplicates once [normalized].
+  final List<int> missingVolumes;
+
   /// When the entry was first stored.
   final DateTime? createdAt;
 
@@ -107,6 +154,7 @@ final class Entry {
     int? page,
     int? minute,
     String? note,
+    List<int>? missingVolumes,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) => Entry(
@@ -120,12 +168,14 @@ final class Entry {
     page: page ?? this.page,
     minute: minute ?? this.minute,
     note: note ?? this.note,
+    missingVolumes: missingVolumes ?? this.missingVolumes,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
 
   /// Trims title and note (a blank note becomes `null`) and keeps only the
-  /// stop-point fields of [type]; a to-start entry keeps none.
+  /// stop-point fields of [type]; a to-start entry keeps none. Missing
+  /// volumes are kept, sorted and deduplicated, on manga of both lists.
   Entry normalized() {
     final trimmedNote = note?.trim();
     final keep = status == EntryStatus.inProgress;
@@ -140,6 +190,9 @@ final class Entry {
       page: keep && type == MediaType.book ? page : null,
       minute: keep && type == MediaType.film ? minute : null,
       note: trimmedNote == null || trimmedNote.isEmpty ? null : trimmedNote,
+      missingVolumes: type == MediaType.manga
+          ? ({...missingVolumes}.toList()..sort())
+          : const [],
       createdAt: createdAt,
       updatedAt: updatedAt,
     );
@@ -165,6 +218,7 @@ final class Entry {
           e.season,
           e.episode,
           e.page,
+          ...e.missingVolumes,
         ].any((n) => n != null && n < 1) ||
         (e.minute != null && e.minute! < 0);
     if (tooSmall) problems.add(EntryProblem.numberTooSmall);
@@ -215,6 +269,10 @@ final class Entry {
     };
   }
 
+  /// The volumes still to buy, e.g. `To buy: 3, 7, 12`; `null` when none.
+  String? get toBuyLabel =>
+      missingVolumes.isEmpty ? null : 'To buy: ${missingVolumes.join(', ')}';
+
   @override
   bool operator ==(Object other) =>
       other is Entry &&
@@ -228,6 +286,7 @@ final class Entry {
       other.page == page &&
       other.minute == minute &&
       other.note == note &&
+      _sameVolumes(other.missingVolumes, missingVolumes) &&
       other.createdAt == createdAt &&
       other.updatedAt == updatedAt;
 
@@ -243,9 +302,18 @@ final class Entry {
     page,
     minute,
     note,
+    Object.hashAll(missingVolumes),
     createdAt,
     updatedAt,
   );
+}
+
+bool _sameVolumes(List<int> a, List<int> b) {
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (a[i] != b[i]) return false;
+  }
+  return true;
 }
 
 /// Formats minutes as `h:mm`, e.g. 72 → `1:12`.

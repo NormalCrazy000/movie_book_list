@@ -175,4 +175,50 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('a manga row shows the volumes to buy', (tester) async {
+    await pumpApp(tester, [
+      manga.copyWith(missingVolumes: [3, 7, 12]),
+    ]);
+    expect(find.text('To buy: 3, 7, 12'), findsOneWidget);
+    expect(find.text('Vol. 54'), findsOneWidget);
+  });
+
+  testWidgets('a to-start manga shows the note, then the volumes to buy', (
+    tester,
+  ) async {
+    await pumpApp(tester, [
+      const Entry(
+        type: MediaType.manga,
+        title: 'Berserk',
+        status: EntryStatus.toStart,
+        note: 'from Anna',
+        missingVolumes: [1, 2],
+      ),
+    ]);
+    await tester.tap(find.text('To start'));
+    await tester.pumpAndSettle();
+
+    final note = tester.getTopLeft(find.text('from Anna'));
+    final toBuy = tester.getTopLeft(find.text('To buy: 1, 2'));
+    expect(note.dy, lessThan(toBuy.dy));
+  });
+
+  testWidgets('many volumes to buy do not overflow', (tester) async {
+    await pumpApp(tester, [
+      manga.copyWith(missingVolumes: [for (var v = 1; v <= 200; v++) v]),
+      Entry(
+        type: MediaType.manga,
+        title: 'B' * 300,
+        status: EntryStatus.toStart,
+        note: 'C' * 2000,
+        missingVolumes: [for (var v = 1; v <= 200; v++) v],
+      ),
+    ]);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('To start'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
 }

@@ -140,4 +140,75 @@ void main() {
     final toStart = await repo.watch(EntryStatus.toStart).first;
     expect(toStart.single.note, 'from Anna');
   });
+
+  group('missing volumes', () {
+    test('add stores them sorted and watch returns them', () async {
+      final e = await repo.add(manga.copyWith(missingVolumes: [12, 3, 7]));
+      expect(e.missingVolumes, [3, 7, 12]);
+      expect((await inProgress()).single.missingVolumes, [3, 7, 12]);
+    });
+
+    test('a to-start manga keeps them', () async {
+      await repo.add(
+        const Entry(
+          type: MediaType.manga,
+          title: 'Berserk',
+          status: EntryStatus.toStart,
+          missingVolumes: [1, 2],
+        ),
+      );
+      final toStart = await repo.watch(EntryStatus.toStart).first;
+      expect(toStart.single.missingVolumes, [1, 2]);
+    });
+
+    test('save replaces the set', () async {
+      final e = await repo.add(manga.copyWith(missingVolumes: [3, 7]));
+      await repo.save(e.copyWith(missingVolumes: [7, 9]));
+      expect((await inProgress()).single.missingVolumes, [7, 9]);
+    });
+
+    test('save with an empty list clears them', () async {
+      final e = await repo.add(manga.copyWith(missingVolumes: [3]));
+      await repo.save(e.copyWith(missingVolumes: []));
+      expect((await inProgress()).single.missingVolumes, isEmpty);
+    });
+
+    test('changing the type away from manga clears them', () async {
+      final e = await repo.add(manga.copyWith(missingVolumes: [3, 7]));
+      await repo.save(e.copyWith(type: MediaType.book));
+      expect((await inProgress()).single.missingVolumes, isEmpty);
+      expect(await db.select(db.missingVolumes).get(), isEmpty);
+    });
+
+    test('watch keeps the volumes with their own entry', () async {
+      await repo.add(manga.copyWith(missingVolumes: [3]));
+      await repo.add(series);
+      await repo.add(
+        manga.copyWith(title: 'Berserk', missingVolumes: [40, 41]),
+      );
+      final list = await inProgress();
+      expect(list.map((e) => e.title), ['Berserk', 'Severance', 'One Piece']);
+      expect(list.map((e) => e.missingVolumes), [
+        [40, 41],
+        isEmpty,
+        [3],
+      ]);
+    });
+
+    test('remove deletes them and restore puts them back', () async {
+      final e = await repo.add(manga.copyWith(missingVolumes: [3, 7]));
+      final removed = await repo.remove(e.id!);
+      expect(removed!.missingVolumes, [3, 7]);
+      expect(await db.select(db.missingVolumes).get(), isEmpty);
+
+      await repo.restore(removed);
+      expect((await inProgress()).single, removed);
+    });
+
+    test('increment keeps them', () async {
+      final e = await repo.add(manga.copyWith(missingVolumes: [60]));
+      await repo.increment(e.id!);
+      expect((await inProgress()).single.missingVolumes, [60]);
+    });
+  });
 }

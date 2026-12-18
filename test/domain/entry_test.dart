@@ -213,5 +213,99 @@ void main() {
     expect(manga.copyWith(), manga);
     expect(manga.copyWith().hashCode, manga.hashCode);
     expect(manga.copyWith(volume: 1), isNot(manga));
+    final withVolumes = manga.copyWith(missingVolumes: [3, 7]);
+    expect(manga.copyWith(missingVolumes: [3, 7]), withVolumes);
+    expect(
+      manga.copyWith(missingVolumes: [3, 7]).hashCode,
+      withVolumes.hashCode,
+    );
+    expect(manga.copyWith(missingVolumes: [3, 8]), isNot(withVolumes));
+  });
+
+  group('missingVolumes', () {
+    test('empty by default', () {
+      expect(manga.missingVolumes, isEmpty);
+    });
+
+    test('normalized sorts them and drops duplicates', () {
+      expect(
+        manga
+            .copyWith(missingVolumes: [12, 3, 7, 3])
+            .normalized()
+            .missingVolumes,
+        [3, 7, 12],
+      );
+    });
+
+    test('normalized keeps them on a to-start manga', () {
+      final e = manga
+          .copyWith(status: EntryStatus.toStart, missingVolumes: [1, 2])
+          .normalized();
+      expect(e.missingVolumes, [1, 2]);
+    });
+
+    test('normalized empties them unless the type is manga', () {
+      final e = manga
+          .copyWith(type: MediaType.book, missingVolumes: [1, 2])
+          .normalized();
+      expect(e.missingVolumes, isEmpty);
+    });
+
+    test('started keeps them', () {
+      final e = manga.copyWith(
+        status: EntryStatus.toStart,
+        missingVolumes: [4],
+      );
+      expect(e.started().missingVolumes, [4]);
+    });
+
+    test('a volume below 1 is too small', () {
+      expect(manga.copyWith(missingVolumes: [0]).problems(), {
+        EntryProblem.numberTooSmall,
+      });
+    });
+
+    test('toBuyLabel lists them, null when none', () {
+      expect(
+        manga.copyWith(missingVolumes: [3, 7, 12]).toBuyLabel,
+        'To buy: 3, 7, 12',
+      );
+      expect(manga.toBuyLabel, isNull);
+    });
+  });
+
+  group('parseVolumes', () {
+    // Records compare lists by identity, so the fields are checked apart.
+    void expectVolumes(String text, List<int> volumes) {
+      final got = parseVolumes(text);
+      expect(got.problem, isNull);
+      expect(got.volumes, volumes);
+    }
+
+    test('a single volume', () {
+      expectVolumes('7', [7]);
+    });
+
+    test('a range, spaces allowed', () {
+      expectVolumes(' 5 - 9 ', [5, 6, 7, 8, 9]);
+      expectVolumes('4-4', [4]);
+    });
+
+    test('malformed text', () {
+      for (final text in ['', ' ', 'abc', '5-', '-5', '5-9-10', '9-5', '1,2']) {
+        expect(parseVolumes(text).problem, VolumeInputProblem.malformed);
+        expect(parseVolumes(text).volumes, isEmpty);
+      }
+    });
+
+    test('a volume below 1', () {
+      expect(parseVolumes('0').problem, VolumeInputProblem.tooSmall);
+      expect(parseVolumes('0-3').problem, VolumeInputProblem.tooSmall);
+    });
+
+    test('a range of at most 200 volumes', () {
+      expect(parseVolumes('1-200').volumes, hasLength(200));
+      expect(parseVolumes('1-201').problem, VolumeInputProblem.rangeTooLong);
+    });
   });
 }
